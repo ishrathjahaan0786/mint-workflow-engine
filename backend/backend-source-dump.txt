@@ -1,0 +1,5941 @@
+﻿
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\alembic.ini
+============================================================
+# A generic, single database configuration.
+
+[alembic]
+# path to migration scripts.
+# this is typically a path given in POSIX (e.g. forward slashes)
+# format, relative to the token %(here)s which refers to the location of this
+# ini file
+script_location = %(here)s/migrations
+
+# template used to generate migration file names; The default value is %%(rev)s_%%(slug)s
+# Uncomment the line below if you want the files to be prepended with date and time
+# see https://alembic.sqlalchemy.org/en/latest/tutorial.html#editing-the-ini-file
+# for all available tokens
+# file_template = %%(year)d_%%(month).2d_%%(day).2d_%%(hour).2d%%(minute).2d-%%(rev)s_%%(slug)s
+# Or organize into date-based subdirectories (requires recursive_version_locations = true)
+# file_template = %%(year)d/%%(month).2d/%%(day).2d_%%(hour).2d%%(minute).2d_%%(second).2d_%%(rev)s_%%(slug)s
+
+# sys.path path, will be prepended to sys.path if present.
+# defaults to the current working directory.  for multiple paths, the path separator
+# is defined by "path_separator" below.
+prepend_sys_path = .
+
+
+# timezone to use when rendering the date within the migration file
+# as well as the filename.
+# If specified, requires the tzdata library which can be installed by adding
+# `alembic[tz]` to the pip requirements.
+# string value is passed to ZoneInfo()
+# leave blank for localtime
+# timezone =
+
+# max length of characters to apply to the "slug" field
+# truncate_slug_length = 40
+
+# set to 'true' to run the environment during
+# the 'revision' command, regardless of autogenerate
+# revision_environment = false
+
+# set to 'true' to allow .pyc and .pyo files without
+# a source .py file to be detected as revisions in the
+# versions/ directory
+# sourceless = false
+
+# version location specification; This defaults
+# to <script_location>/versions.  When using multiple version
+# directories, initial revisions must be specified with --version-path.
+# The path separator used here should be the separator specified by "path_separator"
+# below.
+# version_locations = %(here)s/bar:%(here)s/bat:%(here)s/alembic/versions
+
+# path_separator; This indicates what character is used to split lists of file
+# paths, including version_locations and prepend_sys_path within configparser
+# files such as alembic.ini.
+# The default rendered in new alembic.ini files is "os", which uses os.pathsep
+# to provide os-dependent path splitting.
+#
+# Note that in order to support legacy alembic.ini files, this default does NOT
+# take place if path_separator is not present in alembic.ini.  If this
+# option is omitted entirely, fallback logic is as follows:
+#
+# 1. Parsing of the version_locations option falls back to using the legacy
+#    "version_path_separator" key, which if absent then falls back to the legacy
+#    behavior of splitting on spaces and/or commas.
+# 2. Parsing of the prepend_sys_path option falls back to the legacy
+#    behavior of splitting on spaces, commas, or colons.
+#
+# Valid values for path_separator are:
+#
+# path_separator = :
+# path_separator = ;
+# path_separator = space
+# path_separator = newline
+#
+# Use os.pathsep. Default configuration used for new projects.
+path_separator = os
+
+# set to 'true' to search source files recursively
+# in each "version_locations" directory
+# new in Alembic version 1.10
+# recursive_version_locations = false
+
+# the output encoding used when revision files
+# are written from script.py.mako
+# output_encoding = utf-8
+
+# database URL.  This is consumed by the user-maintained env.py script only.
+# other means of configuring database URLs may be customized within the env.py
+# file.
+sqlalchemy.url = postgresql+psycopg://postgres:change_me_admin@localhost:5433/workflow_engine
+
+
+[post_write_hooks]
+# post_write_hooks defines scripts or Python functions that are run
+# on newly generated revision scripts.  See the documentation for further
+# detail and examples
+
+# format using "black" - use the console_scripts runner, against the "black" entrypoint
+# hooks = black
+# black.type = console_scripts
+# black.entrypoint = black
+# black.options = -l 79 REVISION_SCRIPT_FILENAME
+
+# lint with attempts to fix using "ruff" - use the module runner, against the "ruff" module
+# hooks = ruff
+# ruff.type = module
+# ruff.module = ruff
+# ruff.options = check --fix REVISION_SCRIPT_FILENAME
+
+# Alternatively, use the exec runner to execute a binary found on your PATH
+# hooks = ruff
+# ruff.type = exec
+# ruff.executable = ruff
+# ruff.options = check --fix REVISION_SCRIPT_FILENAME
+
+# Logging configuration.  This is also consumed by the user-maintained
+# env.py script only.
+[loggers]
+keys = root,sqlalchemy,alembic
+
+[handlers]
+keys = console
+
+[formatters]
+keys = generic
+
+[logger_root]
+level = WARNING
+handlers = console
+qualname =
+
+[logger_sqlalchemy]
+level = WARNING
+handlers =
+qualname = sqlalchemy.engine
+
+[logger_alembic]
+level = INFO
+handlers =
+qualname = alembic
+
+[handler_console]
+class = StreamHandler
+args = (sys.stderr,)
+level = NOTSET
+formatter = generic
+
+[formatter_generic]
+format = %(levelname)-5.5s [%(name)s] %(message)s
+datefmt = %H:%M:%S
+
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\api\__init__.py
+============================================================
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\api\v1\__init__.py
+============================================================
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\api\v1\auth.py
+============================================================
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from app.core.dependencies import get_current_user
+from app.schemas.auth import UserResponse
+from app.db.database import get_db, set_tenant_context
+from app.models.user import User
+from app.models.tenant import Tenant
+from app.schemas.auth import LoginRequest, TokenResponse
+from app.core.security import verify_password, create_access_token
+from app.core.dependencies import get_current_user
+from app.schemas.auth import UserResponse
+
+router = APIRouter(
+    prefix="/auth",
+    tags=["Authentication"],
+)
+
+
+@router.post("/login", response_model=TokenResponse)
+def login(
+    login_data: LoginRequest,
+    db: Session = Depends(get_db),
+):
+    # Establish tenant context before querying protected tables.
+    set_tenant_context(db, login_data.tenant_id)
+
+    # Verify that the tenant exists and is active.
+    tenant = db.execute(
+        select(Tenant).where(
+            Tenant.id == login_data.tenant_id,
+            Tenant.is_active.is_(True),
+        )
+    ).scalar_one_or_none()
+
+    if tenant is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials",
+        )
+
+    # Find the user inside the selected tenant.
+    user = db.execute(
+        select(User).where(
+            User.tenant_id == login_data.tenant_id,
+            User.email == str(login_data.email).lower(),
+            User.is_active.is_(True),
+        )
+    ).scalar_one_or_none()
+
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials",
+        )
+
+    # Verify password.
+    if not verify_password(
+        login_data.password,
+        user.password_hash,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials",
+        )
+
+    # Generate JWT.
+    access_token = create_access_token(
+        user_id=user.id,
+        tenant_id=user.tenant_id,
+    )
+
+    return TokenResponse(
+        access_token=access_token,
+        token_type="bearer",
+    )
+@router.get("/me", response_model=UserResponse)
+def get_my_profile(
+    current_user: User = Depends(get_current_user),
+):
+    return current_user
+@router.get("/me", response_model=UserResponse)
+def get_my_profile(
+    current_user: User = Depends(get_current_user),
+):
+    return current_user
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\api\v1\executions.py
+============================================================
+import uuid
+
+from fastapi import (
+    APIRouter,
+    Depends,
+    Header,
+    HTTPException,
+    Query,
+    status,
+)
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.database import get_db, set_tenant_context
+from app.core.dependencies import get_current_user
+
+from app.schemas.execution import (
+    ExecutionCreate,
+    ExecutionResponse,
+    ExecutionDetailResponse,
+    NodeExecutionResponse,
+)
+
+from app.models.workflow import Workflow
+from app.models.workflow_execution import WorkflowExecution
+from app.models.node_execution import NodeExecution
+
+from app.services.workflow_service import get_workflow
+from app.services.execution_service import start_execution
+
+
+router = APIRouter(prefix="/workflows", tags=["Executions"])
+
+
+# 1. Execute a published workflow
+@router.post(
+    "/{workflow_id}/execute",
+    response_model=ExecutionResponse,
+)
+def execute_workflow(
+    workflow_id: uuid.UUID,
+    request: ExecutionCreate,
+    idempotency_key: str | None = Header(
+        default=None,
+        alias="Idempotency-Key",
+        max_length=255,
+    ),
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    if idempotency_key is not None:
+        idempotency_key = idempotency_key.strip()
+
+        if not idempotency_key:
+            raise HTTPException(400, "Idempotency-Key cannot be empty")
+
+    try:
+        workflow = get_workflow(
+            db,
+            current_user.tenant_id,
+            workflow_id,
+        )
+
+        if workflow is None:
+            raise HTTPException(404, "Workflow not found")
+
+        if workflow.status != "published":
+            raise HTTPException(
+                400,
+                "Only published workflows can be executed",
+            )
+
+        execution = start_execution(
+            db=db,
+            workflow=workflow,
+            payload=request.payload,
+            idempotency_key=idempotency_key,
+        )
+
+        db.commit()
+
+        set_tenant_context(db, current_user.tenant_id)
+        db.refresh(execution)
+
+        return execution
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(500, "Unable to execute workflow")
+
+
+# 2. Get execution history for a workflow
+@router.get(
+    "/{workflow_id}/executions",
+    response_model=list[ExecutionResponse],
+)
+def get_execution_history(
+    workflow_id: uuid.UUID,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=100),
+    execution_status: str | None = Query(default=None, alias="status"),
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    workflow = get_workflow(
+        db,
+        current_user.tenant_id,
+        workflow_id,
+    )
+
+    if workflow is None:
+        raise HTTPException(404, "Workflow not found")
+
+    query = select(WorkflowExecution).where(
+        WorkflowExecution.workflow_id == workflow_id,
+        WorkflowExecution.tenant_id == current_user.tenant_id,
+    )
+
+    if execution_status:
+        query = query.where(
+            WorkflowExecution.status == execution_status
+        )
+
+    query = (
+        query
+        .order_by(WorkflowExecution.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+
+    return db.execute(query).scalars().all()
+
+
+# 3. Get individual execution details
+@router.get(
+    "/{workflow_id}/executions/{execution_id}",
+    response_model=ExecutionDetailResponse,
+)
+def get_execution_details(
+    workflow_id: uuid.UUID,
+    execution_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    execution = db.execute(
+        select(WorkflowExecution).where(
+            WorkflowExecution.id == execution_id,
+            WorkflowExecution.workflow_id == workflow_id,
+            WorkflowExecution.tenant_id == current_user.tenant_id,
+        )
+    ).scalar_one_or_none()
+
+    if execution is None:
+        raise HTTPException(404, "Execution not found")
+
+    nodes = db.execute(
+        select(NodeExecution)
+        .where(NodeExecution.execution_id == execution.id)
+        .order_by(NodeExecution.created_at.asc())
+    ).scalars().all()
+
+    return {
+        "id": execution.id,
+        "workflow_id": execution.workflow_id,
+        "status": execution.status,
+        "error_message": execution.error_message,
+        "started_at": execution.started_at,
+        "completed_at": execution.completed_at,
+        "trigger_payload": execution.trigger_payload,
+        "execution_context": execution.execution_context,
+        "node_executions": nodes,
+    }
+
+
+# 4. Get node-level execution results
+@router.get(
+    "/{workflow_id}/executions/{execution_id}/nodes",
+    response_model=list[NodeExecutionResponse],
+)
+def get_node_execution_history(
+    workflow_id: uuid.UUID,
+    execution_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    execution = db.execute(
+        select(WorkflowExecution).where(
+            WorkflowExecution.id == execution_id,
+            WorkflowExecution.workflow_id == workflow_id,
+            WorkflowExecution.tenant_id == current_user.tenant_id,
+        )
+    ).scalar_one_or_none()
+
+    if execution is None:
+        raise HTTPException(404, "Execution not found")
+
+    return db.execute(
+        select(NodeExecution)
+        .where(NodeExecution.execution_id == execution_id)
+        .order_by(NodeExecution.created_at.asc())
+    ).scalars().all()
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\api\v1\public_webhooks.py
+============================================================
+import hashlib
+import hmac
+import json
+import time
+import uuid
+
+from typing import Literal
+
+from fastapi import (
+    APIRouter,
+    Depends,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    status,
+)
+from fastapi.responses import JSONResponse
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.db.database import get_db, set_tenant_context
+
+from app.models.workflow import Workflow
+from app.models.tenant_settings import TenantSettings
+from app.models.workflow_execution import WorkflowExecution
+from app.models.outbox_event import OutboxEvent
+
+from app.services.execution_service import (
+    start_execution,
+    get_published_version,
+)
+from app.services.audit_service import create_audit_log
+
+from app.core.webhook_rate_limit import check_rate_limit
+
+
+router = APIRouter(
+    prefix="/webhooks",
+    tags=["Public Webhooks"],
+)
+
+MAX_BODY_SIZE = 1024 * 1024
+MAX_TIMESTAMP_DIFFERENCE = 300
+
+
+def verify_signature(
+    secret: str,
+    timestamp: str,
+    signature: str,
+    body: bytes,
+) -> bool:
+
+    try:
+        request_timestamp = int(timestamp)
+    except (ValueError, TypeError):
+        return False
+
+    if abs(time.time() - request_timestamp) > MAX_TIMESTAMP_DIFFERENCE:
+        return False
+
+    if signature.startswith("sha256="):
+        signature = signature[7:]
+
+    signed_content = (
+        timestamp.encode("utf-8")
+        + b"."
+        + body
+    )
+
+    expected_signature = hmac.new(
+        secret.encode("utf-8"),
+        signed_content,
+        hashlib.sha256,
+    ).hexdigest()
+
+    return hmac.compare_digest(
+        expected_signature,
+        signature,
+    )
+
+
+def find_existing_execution(
+    db: Session,
+    tenant_id,
+    workflow_id,
+    idempotency_key,
+):
+    return db.execute(
+        select(WorkflowExecution).where(
+            WorkflowExecution.tenant_id == tenant_id,
+            WorkflowExecution.workflow_id == workflow_id,
+            WorkflowExecution.idempotency_key == idempotency_key,
+        )
+    ).scalar_one_or_none()
+
+
+def execution_response(execution, duplicate=False):
+    return {
+        "execution_id": str(execution.id),
+        "workflow_id": str(execution.workflow_id),
+        "status": execution.status,
+        "error_message": execution.error_message,
+        "idempotent_replay": duplicate,
+    }
+
+
+@router.post(
+    "/{tenant_id}/{workflow_id}",
+    status_code=status.HTTP_200_OK,
+)
+async def receive_webhook(
+    tenant_id: uuid.UUID,
+    workflow_id: uuid.UUID,
+    request: Request,
+
+    mode: Literal["sync", "async"] = Query(default="sync"),
+
+    timestamp: str = Header(alias="X-MINT-Timestamp"),
+
+    signature: str = Header(alias="X-MINT-Signature"),
+
+    idempotency_key: str = Header(
+        alias="Idempotency-Key",
+        min_length=1,
+        max_length=255,
+    ),
+
+    db: Session = Depends(get_db),
+):
+
+    # --------------------------------------------------
+    # 1. Read and validate request body
+    # --------------------------------------------------
+
+    raw_body = await request.body()
+
+    if len(raw_body) > MAX_BODY_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="Webhook payload exceeds the 1 MB limit",
+        )
+
+    try:
+        payload = json.loads(raw_body)
+
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        raise HTTPException(
+            status_code=400,
+            detail="Request body must contain valid JSON",
+        )
+
+    if not isinstance(payload, dict):
+        raise HTTPException(
+            status_code=400,
+            detail="Webhook payload must be a JSON object",
+        )
+
+    # --------------------------------------------------
+    # 2. Establish tenant context
+    # --------------------------------------------------
+
+    set_tenant_context(db, tenant_id)
+
+    workflow = db.execute(
+        select(Workflow).where(
+            Workflow.id == workflow_id,
+            Workflow.tenant_id == tenant_id,
+        )
+    ).scalar_one_or_none()
+
+    if workflow is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Workflow not found",
+        )
+
+    if workflow.status != "published":
+        raise HTTPException(
+            status_code=400,
+            detail="Workflow must be published",
+        )
+
+    if workflow.trigger_type != "api":
+        raise HTTPException(
+            status_code=400,
+            detail="Workflow does not support API triggers",
+        )
+
+    # --------------------------------------------------
+    # 3. Load tenant webhook settings
+    # --------------------------------------------------
+
+    settings = db.get(
+        TenantSettings,
+        tenant_id,
+    )
+
+    if settings is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Webhook settings are not configured",
+        )
+
+    # --------------------------------------------------
+    # 4. Verify HMAC signature
+    # --------------------------------------------------
+
+    valid_signature = verify_signature(
+        secret=settings.webhook_signing_secret,
+        timestamp=timestamp,
+        signature=signature,
+        body=raw_body,
+    )
+
+    if not valid_signature:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid webhook signature",
+        )
+
+    # --------------------------------------------------
+    # 5. Apply rate limiting
+    # --------------------------------------------------
+
+    allowed, retry_after, remaining = check_rate_limit(
+        tenant_id=str(tenant_id),
+        limit=settings.rate_limit_ceiling,
+    )
+
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Tenant webhook rate limit exceeded",
+            headers={
+                "Retry-After": str(retry_after),
+            },
+        )
+
+    # --------------------------------------------------
+    # 6. Check idempotency
+    # --------------------------------------------------
+
+    existing = find_existing_execution(
+        db,
+        tenant_id,
+        workflow_id,
+        idempotency_key,
+    )
+
+    if existing is not None:
+        return execution_response(
+            existing,
+            duplicate=True,
+        )
+
+    # --------------------------------------------------
+    # 7. Asynchronous durable execution
+    # --------------------------------------------------
+
+    if mode == "async":
+
+        try:
+            # Get the exact published workflow version.
+            version = get_published_version(
+                db,
+                workflow_id,
+            )
+
+            if version is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Workflow has no published version",
+                )
+
+            # Create execution without running it immediately.
+            execution = WorkflowExecution(
+                tenant_id=tenant_id,
+                workflow_id=workflow_id,
+                workflow_version_id=version.id,
+                status="queued",
+                trigger_payload=payload,
+                execution_context=payload,
+                idempotency_key=idempotency_key,
+            )
+
+            db.add(execution)
+            db.flush()
+
+            # Create an outbox event in the SAME transaction.
+            outbox_event = OutboxEvent(
+                tenant_id=tenant_id,
+                execution_id=execution.id,
+                event_type="workflow.execute",
+                payload={
+                    "execution_id": str(execution.id),
+                },
+                status="pending",
+                attempts=0,
+            )
+
+            db.add(outbox_event)
+
+            # Record the audit event in the same transaction.
+            create_audit_log(
+                db=db,
+                tenant_id=tenant_id,
+                action="public_webhook_execution",
+                resource_type="workflow_execution",
+                resource_id=str(execution.id),
+                details={
+                    "mode": "async",
+                    "status": "queued",
+                },
+            )
+
+            # Both execution and outbox event commit together.
+            db.commit()
+
+            return JSONResponse(
+                status_code=status.HTTP_202_ACCEPTED,
+                content={
+                    "accepted": True,
+                    "execution_id": str(execution.id),
+                    "workflow_id": str(workflow_id),
+                    "status": "queued",
+                    "mode": "async",
+                    "idempotency_key": idempotency_key,
+                    "message": "Workflow execution accepted",
+                },
+            )
+
+        except IntegrityError:
+            db.rollback()
+
+            set_tenant_context(db, tenant_id)
+
+            existing = find_existing_execution(
+                db,
+                tenant_id,
+                workflow_id,
+                idempotency_key,
+            )
+
+            if existing is not None:
+                return execution_response(
+                    existing,
+                    duplicate=True,
+                )
+
+            raise HTTPException(
+                status_code=409,
+                detail="Conflicting workflow execution request",
+            )
+
+        except HTTPException:
+            db.rollback()
+            raise
+
+        except Exception:
+            db.rollback()
+
+            raise HTTPException(
+                status_code=500,
+                detail="Unable to queue workflow execution",
+            )
+
+    # --------------------------------------------------
+    # 8. Synchronous execution (preserved)
+    # --------------------------------------------------
+
+    try:
+
+        execution = start_execution(
+            db=db,
+            workflow=workflow,
+            payload=payload,
+            idempotency_key=idempotency_key,
+        )
+
+        create_audit_log(
+            db=db,
+            tenant_id=tenant_id,
+            action="public_webhook_execution",
+            resource_type="workflow_execution",
+            resource_id=str(execution.id),
+            details={
+                "mode": "sync",
+            },
+        )
+
+        db.commit()
+
+        set_tenant_context(db, tenant_id)
+        db.refresh(execution)
+
+        return execution_response(execution)
+
+    except IntegrityError:
+        db.rollback()
+
+        set_tenant_context(db, tenant_id)
+
+        existing = find_existing_execution(
+            db,
+            tenant_id,
+            workflow_id,
+            idempotency_key,
+        )
+
+        if existing is not None:
+            return execution_response(
+                existing,
+                duplicate=True,
+            )
+
+        raise HTTPException(
+            status_code=409,
+            detail="Conflicting workflow execution request",
+        )
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to execute webhook workflow",
+        )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\api\v1\tasks.py
+============================================================
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.db.database import get_db, set_tenant_context
+from app.core.dependencies import get_current_user
+
+from app.schemas.task import (
+    TaskResponse,
+    TaskDecision,
+    TaskReassignment,
+)
+
+from app.services.task_service import (
+    get_my_tasks,
+    get_task,
+    decide_task,
+    reassign_task,
+)
+
+
+router = APIRouter(
+    prefix="/tasks",
+    tags=["Tasks"],
+)
+
+
+@router.get(
+    "/my",
+    response_model=list[TaskResponse],
+)
+def list_my_tasks(
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    return get_my_tasks(
+        db=db,
+        tenant_id=current_user.tenant_id,
+        user_id=current_user.id,
+    )
+
+
+@router.get(
+    "/{task_id}",
+    response_model=TaskResponse,
+)
+def retrieve_task(
+    task_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    return get_task(
+        db=db,
+        tenant_id=current_user.tenant_id,
+        task_id=task_id,
+        user_id=current_user.id,
+        user_role=current_user.role,
+    )
+
+
+def process_task(
+    task_id: uuid.UUID,
+    request: TaskDecision,
+    decision: str,
+    db: Session,
+    current_user,
+):
+    try:
+        task = decide_task(
+            db=db,
+            tenant_id=current_user.tenant_id,
+            task_id=task_id,
+            user_id=current_user.id,
+            user_role=current_user.role,
+            response_data=request.response_data,
+            decision=decision,
+        )
+
+        db.commit()
+
+        set_tenant_context(
+            db,
+            current_user.tenant_id,
+        )
+
+        db.refresh(task)
+
+        return task
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to process task",
+        )
+
+
+@router.post(
+    "/{task_id}/complete",
+    response_model=TaskResponse,
+)
+def complete_task(
+    task_id: uuid.UUID,
+    request: TaskDecision,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    return process_task(
+        task_id=task_id,
+        request=request,
+        decision="completed",
+        db=db,
+        current_user=current_user,
+    )
+
+
+@router.post(
+    "/{task_id}/reject",
+    response_model=TaskResponse,
+)
+def reject_task(
+    task_id: uuid.UUID,
+    request: TaskDecision,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    return process_task(
+        task_id=task_id,
+        request=request,
+        decision="rejected",
+        db=db,
+        current_user=current_user,
+    )
+
+
+@router.post(
+    "/{task_id}/reassign",
+    response_model=TaskResponse,
+)
+def reassign_existing_task(
+    task_id: uuid.UUID,
+    request: TaskReassignment,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    try:
+        task = reassign_task(
+            db=db,
+            tenant_id=current_user.tenant_id,
+            task_id=task_id,
+            new_user_id=request.assigned_to,
+            user_role=current_user.role,
+        )
+
+        db.commit()
+
+        set_tenant_context(
+            db,
+            current_user.tenant_id,
+        )
+
+        db.refresh(task)
+
+        return task
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to reassign task",
+        )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\api\v1\tenant_settings.py
+============================================================
+import secrets
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.db.database import get_db, set_tenant_context
+from app.core.dependencies import get_current_user
+
+from app.models.user import User
+from app.models.tenant_settings import TenantSettings
+
+from app.schemas.tenant_settings import (
+    TenantSettingsUpdate,
+    TenantSettingsResponse,
+    WebhookSecretRotationResponse,
+)
+
+from app.services.audit_service import create_audit_log
+
+
+router = APIRouter(
+    prefix="/tenant/settings",
+    tags=["Tenant Settings"],
+)
+
+
+def get_or_create_settings(db: Session, tenant_id):
+    settings = db.get(TenantSettings, tenant_id)
+
+    if settings is None:
+        settings = TenantSettings(
+            tenant_id=tenant_id,
+            webhook_signing_secret=secrets.token_urlsafe(48),
+            rate_limit_ceiling=100,
+        )
+
+        db.add(settings)
+        db.flush()
+
+    return settings
+
+
+@router.get("", response_model=TenantSettingsResponse)
+def get_tenant_settings(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    settings = get_or_create_settings(
+        db,
+        current_user.tenant_id,
+    )
+
+    db.commit()
+
+    set_tenant_context(db, current_user.tenant_id)
+    db.refresh(settings)
+
+    return settings
+
+
+@router.patch("", response_model=TenantSettingsResponse)
+def update_tenant_settings(
+    data: TenantSettingsUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Only tenant administrators can update settings",
+        )
+
+    settings = get_or_create_settings(
+        db,
+        current_user.tenant_id,
+    )
+
+    settings.rate_limit_ceiling = data.rate_limit_ceiling
+
+    create_audit_log(
+        db=db,
+        tenant_id=current_user.tenant_id,
+        user_id=current_user.id,
+        action="tenant_settings_updated",
+        resource_type="tenant_settings",
+        resource_id=str(current_user.tenant_id),
+        details={
+            "rate_limit_ceiling": data.rate_limit_ceiling,
+        },
+    )
+
+    db.commit()
+
+    set_tenant_context(db, current_user.tenant_id)
+    db.refresh(settings)
+
+    return settings
+
+
+@router.post(
+    "/rotate-webhook-secret",
+    response_model=WebhookSecretRotationResponse,
+)
+def rotate_webhook_secret(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Only tenant administrators can rotate webhook secrets",
+        )
+
+    settings = get_or_create_settings(
+        db,
+        current_user.tenant_id,
+    )
+
+    new_secret = secrets.token_urlsafe(48)
+
+    settings.webhook_signing_secret = new_secret
+
+    create_audit_log(
+        db=db,
+        tenant_id=current_user.tenant_id,
+        user_id=current_user.id,
+        action="webhook_secret_rotated",
+        resource_type="tenant_settings",
+        resource_id=str(current_user.tenant_id),
+    )
+
+    db.commit()
+
+    return {
+        "message": "Webhook signing secret rotated successfully",
+        "webhook_signing_secret": new_secret,
+    }
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\api\v1\workflow_graph.py
+============================================================
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.orm import Session
+
+from app.db.database import get_db
+from app.core.dependencies import get_current_user
+
+from app.models.user import User
+
+from app.schemas.workflow_graph import (
+    WorkflowGraphCreate,
+    WorkflowGraphResponse,
+)
+
+from app.services.workflow_service import get_workflow
+from app.services.graph_service import save_workflow_graph
+
+
+router = APIRouter(
+    prefix="/workflows",
+    tags=["Workflow Graph"],
+)
+
+
+@router.put(
+    "/{workflow_id}/graph",
+    response_model=WorkflowGraphResponse,
+)
+def update_workflow_graph(
+    workflow_id: str,
+    data: WorkflowGraphCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+
+    import uuid
+
+    workflow = get_workflow(
+        db,
+        current_user.tenant_id,
+        uuid.UUID(workflow_id),
+    )
+
+    version = save_workflow_graph(
+        db=db,
+        workflow=workflow,
+        nodes=data.nodes,
+        edges=data.edges,
+    )
+
+    response = WorkflowGraphResponse(
+        version_id=version.id,
+        version_number=version.version_number,
+        status=version.status,
+        graph=version.graph,
+    )
+
+    db.commit()
+
+    return response
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\api\v1\workflow_versions.py
+============================================================
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.database import get_db
+from app.core.dependencies import get_current_user
+
+from app.models.user import User
+from app.models.workflow_version import WorkflowVersion
+
+from app.services.workflow_service import get_workflow
+
+from app.services.version_service import (
+    create_draft_version,
+    get_version_history,
+    publish_version,
+    rollback_version,
+)
+
+from app.schemas.workflow_graph import WorkflowGraphResponse
+
+
+router = APIRouter(
+    prefix="/workflows",
+    tags=["Workflow Versions"],
+)
+
+
+@router.post("/{workflow_id}/versions/draft")
+def create_new_draft(
+    workflow_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    workflow = get_workflow(
+        db, current_user.tenant_id, workflow_id
+    )
+
+    version = create_draft_version(db, workflow)
+
+    result = {
+        "version_id": str(version.id),
+        "version_number": version.version_number,
+        "status": version.status,
+    }
+
+    db.commit()
+    return result
+
+
+@router.get("/{workflow_id}/versions")
+def list_versions(
+    workflow_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    workflow = get_workflow(
+        db, current_user.tenant_id, workflow_id
+    )
+
+    versions = get_version_history(db, workflow.id)
+
+    return [
+        {
+            "id": str(version.id),
+            "version_number": version.version_number,
+            "status": version.status,
+            "created_at": version.created_at,
+        }
+        for version in versions
+    ]
+
+
+@router.post("/{workflow_id}/versions/{version_id}/publish")
+def publish_workflow_version(
+    workflow_id: uuid.UUID,
+    version_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    workflow = get_workflow(
+        db, current_user.tenant_id, workflow_id
+    )
+
+    version = db.execute(
+        select(WorkflowVersion).where(
+            WorkflowVersion.id == version_id,
+            WorkflowVersion.workflow_id == workflow.id,
+        )
+    ).scalar_one_or_none()
+
+    if version is None:
+        raise HTTPException(404, "Version not found")
+
+    published = publish_version(db, workflow, version)
+
+    result = {
+        "version_id": str(published.id),
+        "version_number": published.version_number,
+        "status": published.status,
+    }
+
+    db.commit()
+    return result
+
+
+@router.post("/{workflow_id}/versions/{version_id}/rollback")
+def rollback_workflow_version(
+    workflow_id: uuid.UUID,
+    version_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    workflow = get_workflow(
+        db, current_user.tenant_id, workflow_id
+    )
+
+    target = db.execute(
+        select(WorkflowVersion).where(
+            WorkflowVersion.id == version_id,
+            WorkflowVersion.workflow_id == workflow.id,
+        )
+    ).scalar_one_or_none()
+
+    if target is None:
+        raise HTTPException(404, "Version not found")
+
+    version = rollback_version(db, workflow, target)
+
+    result = {
+        "version_id": str(version.id),
+        "version_number": version.version_number,
+        "status": version.status,
+    }
+
+    db.commit()
+    return result
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\api\v1\workflows.py
+============================================================
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.orm import Session
+
+from app.core.dependencies import get_current_user
+from app.db.database import get_db
+from app.models.user import User
+from app.schemas.workflow import (
+    WorkflowCreate,
+    WorkflowUpdate,
+    WorkflowResponse,
+)
+from app.services.workflow_service import (
+    create_workflow,
+    get_workflow,
+    list_workflows,
+    update_workflow,
+    archive_workflow,
+    duplicate_workflow,
+)
+
+router = APIRouter(prefix="/workflows", tags=["Workflows"])
+
+
+@router.post(
+    "",
+    response_model=WorkflowResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_new_workflow(
+    data: WorkflowCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    workflow = create_workflow(
+        db=db,
+        tenant_id=current_user.tenant_id,
+        user_id=current_user.id,
+        name=data.name,
+        description=data.description,
+        trigger_type=data.trigger_type,
+    )
+
+    response = WorkflowResponse.model_validate(workflow)
+
+    db.commit()
+
+    return response
+
+
+@router.get("", response_model=list[WorkflowResponse])
+def get_all_workflows(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    workflows = list_workflows(db, current_user.tenant_id)
+    return workflows
+
+
+@router.get("/{workflow_id}", response_model=WorkflowResponse)
+def get_workflow_details(
+    workflow_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    import uuid
+
+    workflow = get_workflow(
+        db,
+        current_user.tenant_id,
+        uuid.UUID(workflow_id),
+    )
+
+    return workflow
+
+
+@router.patch("/{workflow_id}", response_model=WorkflowResponse)
+def update_existing_workflow(
+    workflow_id: str,
+    data: WorkflowUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    import uuid
+
+    workflow = get_workflow(
+        db,
+        current_user.tenant_id,
+        uuid.UUID(workflow_id),
+    )
+
+    workflow = update_workflow(
+        db,
+        workflow,
+        data.model_dump(exclude_unset=True),
+    )
+
+    response = WorkflowResponse.model_validate(workflow)
+    db.commit()
+
+    return response
+
+
+@router.patch("/{workflow_id}/archive", response_model=WorkflowResponse)
+def archive_existing_workflow(
+    workflow_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    import uuid
+
+    workflow = get_workflow(
+        db,
+        current_user.tenant_id,
+        uuid.UUID(workflow_id),
+    )
+
+    workflow = archive_workflow(db, workflow)
+
+    response = WorkflowResponse.model_validate(workflow)
+    db.commit()
+
+    return response
+
+
+@router.post(
+    "/{workflow_id}/duplicate",
+    response_model=WorkflowResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def duplicate_existing_workflow(
+    workflow_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    import uuid
+
+    original = get_workflow(
+        db,
+        current_user.tenant_id,
+        uuid.UUID(workflow_id),
+    )
+
+    duplicate = duplicate_workflow(db, original)
+
+    response = WorkflowResponse.model_validate(duplicate)
+    db.commit()
+
+    return response
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\core\__init__.py
+============================================================
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\core\celery_app.py
+============================================================
+import os
+
+from celery import Celery
+from dotenv import load_dotenv
+
+load_dotenv()
+
+REDIS_URL = os.getenv(
+    "REDIS_URL",
+    "redis://localhost:6379/0",
+)
+
+RESULT_BACKEND = os.getenv(
+    "CELERY_RESULT_BACKEND",
+    "redis://localhost:6379/1",
+)
+
+celery_app = Celery(
+    "mint_workflow_engine",
+    broker=REDIS_URL,
+    backend=RESULT_BACKEND,
+    include=[
+        "app.tasks.workflow_tasks",
+        "app.tasks.outbox_tasks",
+    ],
+)
+
+celery_app.conf.update(
+    task_serializer="json",
+    accept_content=["json"],
+    result_serializer="json",
+
+    timezone="UTC",
+    enable_utc=True,
+
+    task_acks_late=True,
+    task_reject_on_worker_lost=True,
+    worker_prefetch_multiplier=1,
+
+    broker_connection_retry_on_startup=True,
+    task_track_started=True,
+    result_expires=3600,
+
+    beat_schedule={
+        "dispatch-outbox-every-five-seconds": {
+            "task": "app.tasks.outbox_tasks.dispatch_outbox_events",
+            "schedule": 5.0,
+        },
+    },
+)
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\core\dependencies.py
+============================================================
+import uuid
+import jwt
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.database import get_db, set_tenant_context
+from app.models.user import User
+from app.core.security import decode_access_token
+
+
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="/api/v1/auth/login"
+)
+
+
+def get_current_user(
+    token: str = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+) -> User:
+
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid or expired authentication token",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+    try:
+        payload = decode_access_token(token)
+
+        user_id = uuid.UUID(payload["sub"])
+        tenant_id = uuid.UUID(payload["tenant_id"])
+
+    except (ValueError, TypeError, KeyError, jwt.InvalidTokenError):
+        raise credentials_exception
+
+    # Set tenant context before querying tenant-protected tables.
+    set_tenant_context(db, tenant_id)
+
+    user = db.execute(
+        select(User).where(
+            User.id == user_id,
+            User.tenant_id == tenant_id,
+            User.is_active.is_(True),
+        )
+    ).scalar_one_or_none()
+
+    if user is None:
+        raise credentials_exception
+
+    return user
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\core\security.py
+============================================================
+import os
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import jwt
+from dotenv import load_dotenv
+from pwdlib import PasswordHash
+
+load_dotenv()
+
+JWT_SECRET = os.getenv("JWT_SECRET")
+
+if not JWT_SECRET or JWT_SECRET.startswith("change_me"):
+    raise RuntimeError("JWT_SECRET must be configured in .env")
+
+JWT_ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 30
+
+password_hash = PasswordHash.recommended()
+
+
+def hash_password(password: str) -> str:
+    return password_hash.hash(password)
+
+
+def verify_password(password: str, hashed_password: str) -> bool:
+    return password_hash.verify(password, hashed_password)
+
+
+def create_access_token(user_id: uuid.UUID, tenant_id: uuid.UUID) -> str:
+    now = datetime.now(timezone.utc)
+
+    payload = {
+        "sub": str(user_id),
+        "tenant_id": str(tenant_id),
+        "iat": now,
+        "exp": now + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+    }
+
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def decode_access_token(token: str) -> dict:
+    return jwt.decode(
+        token,
+        JWT_SECRET,
+        algorithms=[JWT_ALGORITHM],
+        options={
+            "require": ["sub", "tenant_id", "exp", "iat"]
+        },
+    )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\core\tenant.py
+============================================================
+import uuid
+
+from fastapi import Depends
+
+from app.models.user import User
+from app.core.dependencies import get_current_user
+
+
+def get_current_tenant_id(
+    current_user: User = Depends(get_current_user),
+) -> uuid.UUID:
+
+    return current_user.tenant_id
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\core\webhook_rate_limit.py
+============================================================
+import time
+import threading
+
+from collections import defaultdict, deque
+
+
+WINDOW_SECONDS = 60
+
+_requests = defaultdict(deque)
+_lock = threading.Lock()
+
+
+def check_rate_limit(
+    tenant_id: str,
+    limit: int,
+) -> tuple[bool, int, int]:
+    """
+    Per-process, per-tenant sliding-window rate limiter.
+
+    Returns:
+        allowed, retry_after_seconds, remaining_requests
+    """
+
+    now = time.monotonic()
+
+    with _lock:
+        requests = _requests[tenant_id]
+
+        while requests and requests[0] <= now - WINDOW_SECONDS:
+            requests.popleft()
+
+        if len(requests) >= limit:
+            retry_after = max(
+                1,
+                int(WINDOW_SECONDS - (now - requests[0])) + 1,
+            )
+
+            return False, retry_after, 0
+
+        requests.append(now)
+
+        remaining = max(0, limit - len(requests))
+
+        return True, 0, remaining
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\db\__init__.py
+============================================================
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\db\base.py
+============================================================
+from sqlalchemy.orm import DeclarativeBase
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\db\database.py
+============================================================
+import os
+import uuid
+
+from dotenv import load_dotenv
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker, Session
+
+load_dotenv()
+
+DATABASE_URL = os.getenv("APP_DATABASE_URL")
+
+if not DATABASE_URL:
+    raise RuntimeError("APP_DATABASE_URL is missing")
+
+engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True,
+    echo=False,
+)
+
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine,
+)
+
+
+def set_tenant_context(
+    db: Session,
+    tenant_id: uuid.UUID,
+) -> None:
+    """
+    Set the authenticated tenant ID for the current transaction.
+    PostgreSQL RLS policies use this value.
+    """
+
+    if not isinstance(tenant_id, uuid.UUID):
+        raise ValueError("tenant_id must be a UUID")
+
+    db.execute(
+        text(
+            "SELECT set_config("
+            "'app.current_tenant', :tenant_id, true)"
+        ),
+        {"tenant_id": str(tenant_id)},
+    )
+
+
+def get_db():
+    db = SessionLocal()
+
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\main.py
+============================================================
+
+from fastapi import FastAPI
+from app.api.v1.public_webhooks import router as public_webhook_router
+from app.api.v1.workflow_graph import router as graph_router
+from app.api.v1.auth import router as auth_router
+from app.api.v1.workflows import router as workflow_router
+from app.api.v1.workflow_versions import router as version_router
+from app.api.v1.executions import router as execution_router
+from app.api.v1.tasks import router as task_router
+from app.api.v1.tenant_settings import router as tenant_settings_router
+
+
+app = FastAPI(
+    title="MINT Workflow Engine API",
+    description="Multi-tenant AI-assisted workflow automation platform",
+    version="1.0.0",
+)
+
+
+app.include_router(auth_router, prefix="/api/v1")
+app.include_router(workflow_router, prefix="/api/v1")
+app.include_router(graph_router, prefix="/api/v1")
+app.include_router(version_router, prefix="/api/v1")
+app.include_router(execution_router, prefix="/api/v1")
+app.include_router(task_router, prefix="/api/v1")
+app.include_router(tenant_settings_router, prefix="/api/v1")
+app.include_router(public_webhook_router, prefix="/api/v1")
+
+@app.get("/health")
+def health():
+    return {
+        "status": "ok",
+        "service": "workflow-engine-api",
+    }
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\models\__init__.py
+============================================================
+from app.models.tenant import Tenant
+from app.models.user import User
+from app.models.workflow import Workflow
+from app.models.workflow_version import WorkflowVersion
+from app.models.workflow_node import WorkflowNode
+from app.models.workflow_edge import WorkflowEdge
+from app.models.workflow_execution import WorkflowExecution
+from app.models.node_execution import NodeExecution
+from app.models.tenant_settings import TenantSettings
+from app.models.task import Task
+from app.models.outbox_event import OutboxEvent
+from app.models.audit_log import AuditLog
+__all__ = [
+    "Tenant",
+    "User",
+    "Workflow",
+    "WorkflowVersion",
+    "WorkflowNode",
+    "WorkflowEdge",
+    "OutboxEvent",
+]
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\models\audit_log.py
+============================================================
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    Uuid, String, ForeignKey, DateTime, JSON
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, primary_key=True, default=uuid.uuid4
+    )
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("tenants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    action: Mapped[str] = mapped_column(
+        String(100), nullable=False
+    )
+
+    resource_type: Mapped[str] = mapped_column(
+        String(100), nullable=False
+    )
+
+    resource_id: Mapped[str | None] = mapped_column(
+        String(100), nullable=True
+    )
+
+    details: Mapped[dict] = mapped_column(
+        JSON, nullable=False, default=dict
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+        index=True,
+    )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\models\node_execution.py
+============================================================
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    Uuid, String, ForeignKey, DateTime, JSON, Text, Integer
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class NodeExecution(Base):
+    __tablename__ = "node_executions"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, primary_key=True, default=uuid.uuid4
+    )
+
+    execution_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("workflow_executions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+
+    node_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("workflow_nodes.id"),
+        nullable=False
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(30), default="pending", nullable=False
+    )
+
+    input_data: Mapped[dict] = mapped_column(
+        JSON, nullable=False, default=dict
+    )
+
+    output_data: Mapped[dict] = mapped_column(
+        JSON, nullable=False, default=dict
+    )
+
+    error_message: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )
+
+    attempt_number: Mapped[int] = mapped_column(
+        Integer, default=1, nullable=False
+    )
+
+    started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\models\outbox_event.py
+============================================================
+import uuid
+
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    Uuid,
+    String,
+    ForeignKey,
+    DateTime,
+    Integer,
+    JSON,
+    Text,
+)
+
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class OutboxEvent(Base):
+    __tablename__ = "outbox_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("tenants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    execution_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("workflow_executions.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+
+    event_type: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+    )
+
+    payload: Mapped[dict] = mapped_column(
+        JSON,
+        nullable=False,
+        default=dict,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="pending",
+        index=True,
+    )
+
+    attempts: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+    )
+
+    available_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    dispatched_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    last_error: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\models\task.py
+============================================================
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    Uuid, String, ForeignKey, DateTime, JSON, Text
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class Task(Base):
+    __tablename__ = "tasks"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, primary_key=True, default=uuid.uuid4
+    )
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("tenants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    execution_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("workflow_executions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    node_execution_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("node_executions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    assigned_to: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    title: Mapped[str] = mapped_column(
+        String(200), nullable=False
+    )
+
+    description: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )
+
+    task_type: Mapped[str] = mapped_column(
+        String(100), nullable=False
+    )
+
+    form_data: Mapped[dict] = mapped_column(
+        JSON, nullable=False, default=dict
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(30), default="pending", nullable=False, index=True
+    )
+
+    response_data: Mapped[dict] = mapped_column(
+        JSON, nullable=False, default=dict
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\models\tenant.py
+============================================================
+import uuid
+
+from datetime import datetime, timezone
+
+from sqlalchemy import String, Boolean, DateTime
+from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Uuid
+
+from app.db.base import Base
+
+
+class Tenant(Base):
+    __tablename__ = "tenants"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        primary_key=True,
+        default=uuid.uuid4
+    )
+
+    name: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False
+    )
+
+    slug: Mapped[str] = mapped_column(
+        String(100),
+        unique=True,
+        nullable=False,
+        index=True
+    )
+
+    timezone: Mapped[str] = mapped_column(
+        String(50),
+        default="UTC",
+        nullable=False
+    )
+
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        nullable=False
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\models\tenant_settings.py
+============================================================
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import Uuid, ForeignKey, String, Integer, DateTime
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class TenantSettings(Base):
+    __tablename__ = "tenant_settings"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("tenants.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+
+    webhook_signing_secret: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+
+    rate_limit_ceiling: Mapped[int] = mapped_column(
+        Integer,
+        default=100,
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\models\user.py
+============================================================
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    String,
+    Boolean,
+    DateTime,
+    Uuid,
+    ForeignKey,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "email",
+            name="uq_users_tenant_email",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("tenants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    name: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False,
+    )
+
+    email: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+
+    password_hash: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+
+    role: Mapped[str] = mapped_column(
+        String(30),
+        default="member",
+        nullable=False,
+    )
+
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\models\workflow.py
+============================================================
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    String,
+    Text,
+    DateTime,
+    Uuid,
+    ForeignKey,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class Workflow(Base):
+    __tablename__ = "workflows"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "webhook_slug",
+            name="uq_workflows_tenant_webhook_slug",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("tenants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    name: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False,
+    )
+
+    description: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(30),
+        default="draft",
+        nullable=False,
+    )
+
+    trigger_type: Mapped[str] = mapped_column(
+        String(30),
+        default="api",
+        nullable=False,
+    )
+
+    webhook_slug: Mapped[str | None] = mapped_column(
+        String(150),
+        nullable=True,
+    )
+
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\models\workflow_edge.py
+============================================================
+import uuid
+
+from sqlalchemy import Uuid, String, ForeignKey, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class WorkflowEdge(Base):
+    __tablename__ = "workflow_edges"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "workflow_version_id",
+            "source_node_id",
+            "target_node_id",
+            "branch_key",
+            name="uq_workflow_edge_connection",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, primary_key=True, default=uuid.uuid4
+    )
+
+    workflow_version_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("workflow_versions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    source_node_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("workflow_nodes.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    target_node_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("workflow_nodes.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    branch_key: Mapped[str] = mapped_column(
+        String(50), default="default", nullable=False
+    )
+    
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\models\workflow_execution.py
+============================================================
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    Uuid, String, ForeignKey, DateTime, JSON, Text
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class WorkflowExecution(Base):
+    __tablename__ = "workflow_executions"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, primary_key=True, default=uuid.uuid4
+    )
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("tenants.id", ondelete="CASCADE"),
+        nullable=False, index=True
+    )
+
+    workflow_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("workflows.id", ondelete="CASCADE"),
+        nullable=False, index=True
+    )
+
+    workflow_version_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("workflow_versions.id"),
+        nullable=False
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(30), default="queued", nullable=False, index=True
+    )
+
+    trigger_payload: Mapped[dict] = mapped_column(
+        JSON, nullable=False, default=dict
+    )
+
+    execution_context: Mapped[dict] = mapped_column(
+        JSON, nullable=False, default=dict
+    )
+
+    idempotency_key: Mapped[str | None] = mapped_column(
+        String(255), nullable=True
+    )
+
+    error_message: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )
+
+    started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\models\workflow_node.py
+============================================================
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    Uuid, String, JSON, DateTime,
+    ForeignKey, Integer
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class WorkflowNode(Base):
+    __tablename__ = "workflow_nodes"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, primary_key=True, default=uuid.uuid4
+    )
+
+    workflow_version_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("workflow_versions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    node_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    node_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    name: Mapped[str] = mapped_column(String(150), nullable=False)
+
+    config: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+
+    position_x: Mapped[int] = mapped_column(Integer, default=0)
+    position_y: Mapped[int] = mapped_column(Integer, default=0)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\models\workflow_version.py
+============================================================
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    Uuid,
+    ForeignKey,
+    Integer,
+    String,
+    DateTime,
+    JSON,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class WorkflowVersion(Base):
+    __tablename__ = "workflow_versions"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "workflow_id",
+            "version_number",
+            name="uq_workflow_version_number",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    workflow_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("workflows.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    version_number: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    graph: Mapped[dict] = mapped_column(
+        JSON,
+        nullable=False,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(30),
+        default="draft",
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\schemas\__init__.py
+============================================================
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\schemas\auth.py
+============================================================
+import uuid
+
+from pydantic import BaseModel, EmailStr, Field, ConfigDict
+
+
+class LoginRequest(BaseModel):
+    tenant_id: uuid.UUID
+    email: EmailStr
+    password: str = Field(min_length=1)
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class UserResponse(BaseModel):
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    name: str
+    email: EmailStr
+    role: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\schemas\execution.py
+============================================================
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, Field, ConfigDict
+
+
+class ExecutionCreate(BaseModel):
+    payload: dict = Field(default_factory=dict)
+
+
+class ExecutionResponse(BaseModel):
+    id: uuid.UUID
+    workflow_id: uuid.UUID
+    status: str
+    error_message: str | None
+    started_at: datetime | None
+    completed_at: datetime | None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class NodeExecutionResponse(BaseModel):
+    id: uuid.UUID
+    execution_id: uuid.UUID
+    node_id: uuid.UUID
+    status: str
+    input_data: dict
+    output_data: dict
+    error_message: str | None
+    attempt_number: int
+    started_at: datetime | None
+    completed_at: datetime | None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ExecutionDetailResponse(ExecutionResponse):
+    trigger_payload: dict
+    execution_context: dict
+    node_executions: list[NodeExecutionResponse] = Field(
+        default_factory=list
+    )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\schemas\task.py
+============================================================
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, Field, ConfigDict
+
+
+class TaskResponse(BaseModel):
+    id: uuid.UUID
+    execution_id: uuid.UUID
+    assigned_to: uuid.UUID | None
+    title: str
+    description: str | None
+    task_type: str
+    form_data: dict
+    status: str
+    response_data: dict
+    created_at: datetime
+    completed_at: datetime | None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TaskDecision(BaseModel):
+    response_data: dict = Field(default_factory=dict)
+
+
+class TaskReassignment(BaseModel):
+    assigned_to: uuid.UUID
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\schemas\tenant_settings.py
+============================================================
+from datetime import datetime
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class TenantSettingsUpdate(BaseModel):
+    rate_limit_ceiling: int = Field(
+        ge=1,
+        le=10000,
+    )
+
+
+class TenantSettingsResponse(BaseModel):
+    tenant_id: str
+    rate_limit_ceiling: int
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class WebhookSecretRotationResponse(BaseModel):
+    message: str
+    webhook_signing_secret: str
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\schemas\workflow.py
+============================================================
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, Field, ConfigDict
+
+
+class WorkflowCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=150)
+    description: str | None = None
+    trigger_type: str = "api"
+
+
+class WorkflowUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=150)
+    description: str | None = None
+
+
+class WorkflowResponse(BaseModel):
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    name: str
+    description: str | None
+    status: str
+    trigger_type: str
+    webhook_slug: str | None
+    created_by: uuid.UUID | None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+    
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\schemas\workflow_graph.py
+============================================================
+import uuid
+from pydantic import BaseModel, Field, ConfigDict
+
+
+class NodeCreate(BaseModel):
+    node_key: str = Field(min_length=1, max_length=100)
+    node_type: str = Field(min_length=1, max_length=50)
+    name: str = Field(min_length=1, max_length=150)
+    config: dict = Field(default_factory=dict)
+    position_x: int = 0
+    position_y: int = 0
+
+
+class EdgeCreate(BaseModel):
+    source_node_key: str
+    target_node_key: str
+    branch_key: str = "default"
+
+
+class WorkflowGraphCreate(BaseModel):
+    nodes: list[NodeCreate]
+    edges: list[EdgeCreate]
+
+
+class WorkflowGraphResponse(BaseModel):
+    version_id: uuid.UUID
+    version_number: int
+    status: str
+    graph: dict
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\services\__init__.py
+============================================================
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\services\audit_service.py
+============================================================
+from sqlalchemy.orm import Session
+
+from app.models.audit_log import AuditLog
+
+
+def create_audit_log(
+    db: Session,
+    tenant_id,
+    action: str,
+    resource_type: str,
+    resource_id: str | None = None,
+    user_id=None,
+    details: dict | None = None,
+):
+    log = AuditLog(
+        tenant_id=tenant_id,
+        user_id=user_id,
+        action=action,
+        resource_type=resource_type,
+        resource_id=resource_id,
+        details=details or {},
+    )
+
+    db.add(log)
+    db.flush()
+
+    return log
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\services\execution_service.py
+============================================================
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.workflow import Workflow
+from app.models.workflow_version import WorkflowVersion
+from app.models.workflow_node import WorkflowNode
+from app.models.workflow_edge import WorkflowEdge
+from app.models.workflow_execution import WorkflowExecution
+from app.models.node_execution import NodeExecution
+from app.models.task import Task
+from app.models.user import User
+
+from app.services.webhook_service import execute_webhook
+
+
+def get_published_version(
+    db: Session,
+    workflow_id: uuid.UUID,
+):
+    return db.execute(
+        select(WorkflowVersion)
+        .where(
+            WorkflowVersion.workflow_id == workflow_id,
+            WorkflowVersion.status == "published",
+        )
+        .order_by(
+            WorkflowVersion.version_number.desc()
+        )
+        .limit(1)
+    ).scalar_one_or_none()
+
+
+def start_execution(
+    db: Session,
+    workflow: Workflow,
+    payload: dict,
+    idempotency_key: str | None = None,
+):
+    if idempotency_key:
+        existing = db.execute(
+            select(WorkflowExecution).where(
+                WorkflowExecution.tenant_id == workflow.tenant_id,
+                WorkflowExecution.workflow_id == workflow.id,
+                WorkflowExecution.idempotency_key == idempotency_key,
+            )
+        ).scalar_one_or_none()
+
+        if existing:
+            return existing
+
+    version = get_published_version(
+        db,
+        workflow.id,
+    )
+
+    if version is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Workflow has no published version",
+        )
+
+    execution = WorkflowExecution(
+        tenant_id=workflow.tenant_id,
+        workflow_id=workflow.id,
+        workflow_version_id=version.id,
+        status="running",
+        trigger_payload=payload,
+        execution_context=payload.copy(),
+        idempotency_key=idempotency_key,
+        started_at=datetime.now(timezone.utc),
+    )
+
+    db.add(execution)
+    db.flush()
+
+    run_workflow(
+        db,
+        execution,
+        version,
+    )
+
+    db.flush()
+
+    return execution
+
+
+def evaluate_condition(
+    config: dict,
+    context: dict,
+) -> bool:
+
+    field = config.get("field")
+    operator = config.get("operator")
+    expected = config.get("value")
+
+    actual = context.get(field)
+
+    if operator == "==":
+        return actual == expected
+
+    if operator == "!=":
+        return actual != expected
+
+    if operator == ">":
+        return actual is not None and actual > expected
+
+    if operator == ">=":
+        return actual is not None and actual >= expected
+
+    if operator == "<":
+        return actual is not None and actual < expected
+
+    if operator == "<=":
+        return actual is not None and actual <= expected
+
+    if operator == "contains":
+        return actual is not None and expected in actual
+
+    if operator == "starts_with":
+        return (
+            isinstance(actual, str)
+            and isinstance(expected, str)
+            and actual.startswith(expected)
+        )
+
+    if operator == "is_empty":
+        return actual is None or actual == ""
+
+    raise ValueError(
+        f"Unsupported condition operator: {operator}"
+    )
+
+
+def validate_task_assignee(
+    db: Session,
+    tenant_id: uuid.UUID,
+    assigned_to,
+):
+    if not assigned_to:
+        return None
+
+    try:
+        user_id = uuid.UUID(str(assigned_to))
+    except (ValueError, TypeError):
+        raise ValueError("Invalid task assignee ID")
+
+    user = db.scalar(
+        select(User).where(
+            User.id == user_id,
+            User.tenant_id == tenant_id,
+            User.is_active.is_(True),
+        )
+    )
+
+    if user is None:
+        raise ValueError(
+            "Task assignee must be an active user belonging to the same tenant"
+        )
+
+    return user_id
+
+
+def run_workflow(
+    db: Session,
+    execution: WorkflowExecution,
+    version: WorkflowVersion,
+    start_node_id=None,
+):
+    try:
+        nodes = db.execute(
+            select(WorkflowNode).where(
+                WorkflowNode.workflow_version_id == version.id
+            )
+        ).scalars().all()
+
+        edges = db.execute(
+            select(WorkflowEdge).where(
+                WorkflowEdge.workflow_version_id == version.id
+            )
+        ).scalars().all()
+
+        node_map = {
+            str(node.id): node
+            for node in nodes
+        }
+
+        outgoing = {}
+
+        for edge in edges:
+            outgoing.setdefault(
+                str(edge.source_node_id),
+                [],
+            ).append(edge)
+
+        if start_node_id is None:
+
+            triggers = [
+                node for node in nodes
+                if node.node_type == "trigger"
+            ]
+
+            if len(triggers) != 1:
+                raise ValueError(
+                    "Workflow must have exactly one trigger"
+                )
+
+            current_node = triggers[0]
+
+        else:
+
+            current_node = node_map.get(
+                str(start_node_id)
+            )
+
+            if current_node is None:
+                raise ValueError(
+                    "Resume node not found"
+                )
+
+        visited = set()
+
+        while current_node:
+
+            node_id = str(current_node.id)
+
+            if node_id in visited:
+                raise ValueError(
+                    "Workflow contains a cycle"
+                )
+
+            visited.add(node_id)
+
+            node_execution = NodeExecution(
+                execution_id=execution.id,
+                node_id=current_node.id,
+                status="running",
+                input_data=(
+                    execution.execution_context.copy()
+                ),
+                started_at=datetime.now(timezone.utc),
+            )
+
+            db.add(node_execution)
+            db.flush()
+
+            node_type = current_node.node_type
+            config = current_node.config or {}
+
+            # TRIGGER NODE
+            if node_type == "trigger":
+
+                output = (
+                    execution.trigger_payload.copy()
+                )
+
+            # CONDITION NODE
+            elif node_type == "condition":
+
+                result = evaluate_condition(
+                    config,
+                    execution.execution_context,
+                )
+
+                output = {
+                    "result": result
+                }
+
+            # HUMAN TASK NODE
+            elif node_type == "task":
+
+                assigned_to = validate_task_assignee(
+                    db=db,
+                    tenant_id=execution.tenant_id,
+                    assigned_to=config.get("assigned_to"),
+                )
+
+                task = Task(
+                    tenant_id=execution.tenant_id,
+                    execution_id=execution.id,
+                    node_execution_id=node_execution.id,
+                    assigned_to=assigned_to,
+                    title=config.get(
+                        "title",
+                        current_node.name,
+                    ),
+                    description=config.get("description"),
+                    task_type=config.get(
+                        "task_type",
+                        "approval",
+                    ),
+                    form_data=config.get(
+                        "form_data",
+                        {},
+                    ),
+                    status="pending",
+                )
+
+                db.add(task)
+                db.flush()
+
+                node_execution.status = "waiting"
+
+                node_execution.output_data = {
+                    "task_required": True,
+                    "task_id": str(task.id),
+                }
+
+                execution.status = "paused"
+
+                return
+
+            # OUTBOUND WEBHOOK NODE
+            elif node_type == "webhook":
+
+                output = execute_webhook(
+                    config,
+                    execution.execution_context,
+                )
+
+            else:
+
+                raise ValueError(
+                    f"Unsupported node type: {node_type}"
+                )
+
+            node_execution.output_data = output
+            node_execution.status = "completed"
+            node_execution.completed_at = (
+                datetime.now(timezone.utc)
+            )
+
+            execution.execution_context.update(output)
+
+            candidates = outgoing.get(
+                node_id,
+                [],
+            )
+
+            if not candidates:
+                current_node = None
+                continue
+
+            if node_type == "condition":
+
+                branch = (
+                    "true"
+                    if output["result"]
+                    else "false"
+                )
+
+                selected = [
+                    edge for edge in candidates
+                    if edge.branch_key == branch
+                ]
+
+            else:
+
+                selected = [
+                    edge for edge in candidates
+                    if edge.branch_key == "default"
+                ]
+
+            if len(selected) > 1:
+                raise ValueError(
+                    "Multiple outgoing edges selected"
+                )
+
+            current_node = (
+                node_map.get(
+                    str(selected[0].target_node_id)
+                )
+                if selected
+                else None
+            )
+
+            if selected and current_node is None:
+                raise ValueError(
+                    "Target workflow node not found"
+                )
+
+        execution.status = "completed"
+        execution.completed_at = datetime.now(timezone.utc)
+
+    except Exception as exc:
+
+        execution.status = "failed"
+        execution.error_message = str(exc)
+        execution.completed_at = datetime.now(timezone.utc)
+
+
+def resume_after_task(
+    db: Session,
+    task: Task,
+    decision: str,
+):
+    if decision not in {"completed", "rejected"}:
+        raise ValueError("Invalid task decision")
+
+    node_execution = db.get(
+        NodeExecution,
+        task.node_execution_id,
+    )
+
+    if node_execution is None:
+        raise ValueError(
+            "Task node execution not found"
+        )
+
+    execution = db.get(
+        WorkflowExecution,
+        task.execution_id,
+    )
+
+    if execution is None:
+        raise ValueError(
+            "Workflow execution not found"
+        )
+
+    if execution.status != "paused":
+        raise ValueError(
+            "Workflow execution is not paused"
+        )
+
+    version = db.get(
+        WorkflowVersion,
+        execution.workflow_version_id,
+    )
+
+    if version is None:
+        raise ValueError(
+            "Workflow version not found"
+        )
+
+    edges = db.execute(
+        select(WorkflowEdge).where(
+            WorkflowEdge.workflow_version_id == version.id,
+            WorkflowEdge.source_node_id == node_execution.node_id,
+        )
+    ).scalars().all()
+
+    branch = (
+        "completed"
+        if decision == "completed"
+        else "rejected"
+    )
+
+    selected = [
+        edge for edge in edges
+        if edge.branch_key == branch
+    ]
+
+    if not selected and decision == "completed":
+
+        selected = [
+            edge for edge in edges
+            if edge.branch_key == "default"
+        ]
+
+    if len(selected) > 1:
+        raise ValueError(
+            "Multiple task continuation branches found"
+        )
+
+    node_execution.status = "completed"
+    node_execution.completed_at = datetime.now(timezone.utc)
+
+    node_execution.output_data = {
+        "task_id": str(task.id),
+        "decision": decision,
+        "response_data": task.response_data,
+    }
+
+    execution.execution_context = {
+        **(execution.execution_context or {}),
+        "task": {
+            "task_id": str(task.id),
+            "decision": decision,
+            "response_data": task.response_data,
+        },
+    }
+
+    if not selected:
+
+        if decision == "rejected":
+            execution.status = "failed"
+            execution.error_message = (
+                "Human task was rejected"
+            )
+        else:
+            execution.status = "completed"
+
+        execution.completed_at = datetime.now(timezone.utc)
+
+        return execution
+
+    execution.status = "running"
+
+    run_workflow(
+        db,
+        execution,
+        version,
+        start_node_id=selected[0].target_node_id,
+    )
+
+    return execution
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\services\graph_service.py
+============================================================
+from fastapi import HTTPException
+from sqlalchemy import select, delete
+from sqlalchemy.orm import Session
+
+from app.models.workflow import Workflow
+from app.models.workflow_version import WorkflowVersion
+from app.models.workflow_node import WorkflowNode
+from app.models.workflow_edge import WorkflowEdge
+
+from app.services.graph_validator import validate_workflow_graph
+
+
+def save_workflow_graph(
+    db: Session,
+    workflow: Workflow,
+    nodes,
+    edges,
+):
+
+    validate_workflow_graph(nodes, edges)
+
+    version = db.execute(
+        select(WorkflowVersion)
+        .where(
+            WorkflowVersion.workflow_id == workflow.id,
+            WorkflowVersion.status == "draft",
+        )
+        .order_by(WorkflowVersion.version_number.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+
+    if version is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No editable draft version found",
+        )
+
+    # Remove existing relational graph records.
+    db.execute(
+        delete(WorkflowEdge).where(
+            WorkflowEdge.workflow_version_id == version.id
+        )
+    )
+
+    db.execute(
+        delete(WorkflowNode).where(
+            WorkflowNode.workflow_version_id == version.id
+        )
+    )
+
+    # Create new nodes.
+    node_records = {}
+
+    for node in nodes:
+        record = WorkflowNode(
+            workflow_version_id=version.id,
+            node_key=node.node_key,
+            node_type=node.node_type,
+            name=node.name,
+            config=node.config,
+            position_x=node.position_x,
+            position_y=node.position_y,
+        )
+
+        db.add(record)
+        node_records[node.node_key] = record
+
+    db.flush()
+
+    # Create edges using the generated database IDs.
+    for edge in edges:
+        db.add(
+            WorkflowEdge(
+                workflow_version_id=version.id,
+                source_node_id=node_records[
+                    edge.source_node_key
+                ].id,
+                target_node_id=node_records[
+                    edge.target_node_key
+                ].id,
+                branch_key=edge.branch_key,
+            )
+        )
+
+    # Keep JSON graph synchronized with relational records.
+    version.graph = {
+        "nodes": [
+            node.model_dump()
+            for node in nodes
+        ],
+        "edges": [
+            edge.model_dump()
+            for edge in edges
+        ],
+    }
+
+    db.flush()
+
+    return version
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\services\graph_validator.py
+============================================================
+from fastapi import HTTPException
+
+
+ALLOWED_NODE_TYPES = {
+    "trigger",
+    "condition",
+    "webhook",
+    "task",
+}
+
+
+def validate_workflow_graph(nodes, edges):
+
+    if not nodes:
+        raise HTTPException(
+            status_code=400,
+            detail="Workflow must contain at least one node",
+        )
+
+    node_keys = [node.node_key for node in nodes]
+
+    if len(node_keys) != len(set(node_keys)):
+        raise HTTPException(
+            status_code=400,
+            detail="Node keys must be unique",
+        )
+
+    for node in nodes:
+        if node.node_type not in ALLOWED_NODE_TYPES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported node type: {node.node_type}",
+            )
+
+    triggers = [
+        node for node in nodes
+        if node.node_type == "trigger"
+    ]
+
+    if len(triggers) != 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Workflow must contain exactly one trigger",
+        )
+
+    node_key_set = set(node_keys)
+
+    for edge in edges:
+
+        if edge.source_node_key not in node_key_set:
+            raise HTTPException(
+                status_code=400,
+                detail="Edge references an unknown source node",
+            )
+
+        if edge.target_node_key not in node_key_set:
+            raise HTTPException(
+                status_code=400,
+                detail="Edge references an unknown target node",
+            )
+
+        if edge.source_node_key == edge.target_node_key:
+            raise HTTPException(
+                status_code=400,
+                detail="A node cannot connect to itself",
+            )
+
+    return True
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\services\task_service.py
+============================================================
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.task import Task
+from app.models.user import User
+from app.models.workflow_execution import WorkflowExecution
+
+from app.services.execution_service import resume_after_task
+
+
+def get_my_tasks(
+    db: Session,
+    tenant_id: uuid.UUID,
+    user_id: uuid.UUID,
+):
+    return db.scalars(
+        select(Task)
+        .where(
+            Task.tenant_id == tenant_id,
+            Task.assigned_to == user_id,
+        )
+        .order_by(Task.created_at.desc())
+    ).all()
+
+
+def get_task(
+    db: Session,
+    tenant_id: uuid.UUID,
+    task_id: uuid.UUID,
+    user_id: uuid.UUID,
+    user_role: str,
+):
+    task = db.scalar(
+        select(Task).where(
+            Task.id == task_id,
+            Task.tenant_id == tenant_id,
+        )
+    )
+
+    if task is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found",
+        )
+
+    if task.assigned_to != user_id and user_role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized to access this task",
+        )
+
+    return task
+
+
+def reassign_task(
+    db: Session,
+    tenant_id: uuid.UUID,
+    task_id: uuid.UUID,
+    new_user_id: uuid.UUID,
+    user_role: str,
+):
+    if user_role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Only tenant admins can reassign tasks",
+        )
+
+    task = db.scalar(
+        select(Task)
+        .where(
+            Task.id == task_id,
+            Task.tenant_id == tenant_id,
+        )
+        .with_for_update()
+    )
+
+    if task is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found",
+        )
+
+    if task.status != "pending":
+        raise HTTPException(
+            status_code=409,
+            detail="Only pending tasks can be reassigned",
+        )
+
+    target_user = db.scalar(
+        select(User).where(
+            User.id == new_user_id,
+            User.tenant_id == tenant_id,
+            User.is_active.is_(True),
+        )
+    )
+
+    if target_user is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Target user does not exist, is inactive, or belongs to another tenant",
+        )
+
+    task.assigned_to = new_user_id
+
+    db.flush()
+
+    return task
+
+
+def decide_task(
+    db: Session,
+    tenant_id: uuid.UUID,
+    task_id: uuid.UUID,
+    user_id: uuid.UUID,
+    user_role: str,
+    response_data: dict,
+    decision: str,
+):
+    if decision not in {"completed", "rejected"}:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid task decision",
+        )
+
+    task = db.scalar(
+        select(Task)
+        .where(
+            Task.id == task_id,
+            Task.tenant_id == tenant_id,
+        )
+        .with_for_update()
+    )
+
+    if task is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found",
+        )
+
+    if task.assigned_to != user_id and user_role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized to process this task",
+        )
+
+    if task.status != "pending":
+        raise HTTPException(
+            status_code=409,
+            detail="Task has already been processed",
+        )
+
+    execution = db.scalar(
+        select(WorkflowExecution)
+        .where(
+            WorkflowExecution.id == task.execution_id,
+            WorkflowExecution.tenant_id == tenant_id,
+        )
+        .with_for_update()
+    )
+
+    if execution is None or execution.status != "paused":
+        raise HTTPException(
+            status_code=409,
+            detail="The associated workflow execution is not paused",
+        )
+
+    task.status = decision
+    task.response_data = response_data
+    task.completed_at = datetime.now(timezone.utc)
+
+    # Resume the workflow in the same database transaction.
+    resume_after_task(
+        db,
+        task,
+        decision,
+    )
+
+    db.flush()
+
+    return task
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\services\version_service.py
+============================================================
+from copy import deepcopy
+
+from fastapi import HTTPException
+from sqlalchemy import select, func
+from sqlalchemy.orm import Session
+
+from app.models.workflow import Workflow
+from app.models.workflow_version import WorkflowVersion
+from app.models.workflow_node import WorkflowNode
+from app.models.workflow_edge import WorkflowEdge
+
+
+def get_latest_version(db: Session, workflow_id):
+    return db.execute(
+        select(WorkflowVersion)
+        .where(WorkflowVersion.workflow_id == workflow_id)
+        .order_by(WorkflowVersion.version_number.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+
+
+def get_next_version_number(db: Session, workflow_id):
+    maximum = db.execute(
+        select(func.max(WorkflowVersion.version_number))
+        .where(WorkflowVersion.workflow_id == workflow_id)
+    ).scalar_one()
+
+    return (maximum or 0) + 1
+
+
+def copy_version_graph(db: Session, source_version, target_version):
+    """
+    Copy relational nodes and edges from one version to another.
+    """
+
+    source_nodes = db.execute(
+        select(WorkflowNode).where(
+            WorkflowNode.workflow_version_id == source_version.id
+        )
+    ).scalars().all()
+
+    node_id_map = {}
+
+    for old_node in source_nodes:
+        new_node = WorkflowNode(
+            workflow_version_id=target_version.id,
+            node_key=old_node.node_key,
+            node_type=old_node.node_type,
+            name=old_node.name,
+            config=deepcopy(old_node.config),
+            position_x=old_node.position_x,
+            position_y=old_node.position_y,
+        )
+
+        db.add(new_node)
+        db.flush()
+
+        node_id_map[old_node.id] = new_node.id
+
+    source_edges = db.execute(
+        select(WorkflowEdge).where(
+            WorkflowEdge.workflow_version_id == source_version.id
+        )
+    ).scalars().all()
+
+    for old_edge in source_edges:
+        new_edge = WorkflowEdge(
+            workflow_version_id=target_version.id,
+            source_node_id=node_id_map[old_edge.source_node_id],
+            target_node_id=node_id_map[old_edge.target_node_id],
+            branch_key=old_edge.branch_key,
+        )
+
+        db.add(new_edge)
+
+    db.flush()
+
+
+def create_draft_version(db: Session, workflow: Workflow):
+    latest = get_latest_version(db, workflow.id)
+
+    if latest is None:
+        raise HTTPException(404, "No existing workflow version found")
+
+    if latest.status == "draft":
+        raise HTTPException(
+            409,
+            "A draft version already exists. Edit or publish it first."
+        )
+
+    version = WorkflowVersion(
+        workflow_id=workflow.id,
+        version_number=get_next_version_number(db, workflow.id),
+        graph=deepcopy(latest.graph),
+        status="draft",
+    )
+
+    db.add(version)
+    db.flush()
+
+    copy_version_graph(db, latest, version)
+
+    return version
+
+
+def get_version_history(db: Session, workflow_id):
+    return db.execute(
+        select(WorkflowVersion)
+        .where(WorkflowVersion.workflow_id == workflow_id)
+        .order_by(WorkflowVersion.version_number.desc())
+    ).scalars().all()
+
+
+def publish_version(db: Session, workflow: Workflow, version):
+    if version.status != "draft":
+        raise HTTPException(
+            409,
+            "Only draft versions can be published"
+        )
+
+    nodes = version.graph.get("nodes", [])
+
+    allowed_types = {
+        "trigger",
+        "condition",
+        "webhook",
+        "task",
+    }
+
+    for node in nodes:
+        if node.get("node_type") not in allowed_types:
+            raise HTTPException(400, "Invalid node type")
+
+    triggers = [
+        node for node in nodes
+        if node.get("node_type") == "trigger"
+    ]
+
+    if len(triggers) != 1:
+        raise HTTPException(
+            400,
+            "A published workflow must contain exactly one trigger"
+        )
+
+    previous_versions = db.execute(
+        select(WorkflowVersion).where(
+            WorkflowVersion.workflow_id == workflow.id,
+            WorkflowVersion.status == "published",
+        )
+    ).scalars().all()
+
+    for previous in previous_versions:
+        previous.status = "superseded"
+
+    version.status = "published"
+    workflow.status = "published"
+
+    db.flush()
+
+    return version
+
+
+def rollback_version(db: Session, workflow: Workflow, target_version):
+    if target_version.workflow_id != workflow.id:
+        raise HTTPException(404, "Version not found")
+
+    latest = get_latest_version(db, workflow.id)
+
+    if latest and latest.status == "draft":
+        raise HTTPException(
+            409,
+            "An existing draft must be published or resolved first"
+        )
+
+    new_version = WorkflowVersion(
+        workflow_id=workflow.id,
+        version_number=get_next_version_number(db, workflow.id),
+        graph=deepcopy(target_version.graph),
+        status="draft",
+    )
+
+    db.add(new_version)
+    db.flush()
+
+    copy_version_graph(db, target_version, new_version)
+
+    return new_version
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\services\webhook_service.py
+============================================================
+import ipaddress
+import socket
+import time
+
+from urllib.parse import urlparse
+
+import httpx
+
+
+ALLOWED_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
+
+
+def validate_webhook_url(url: str):
+    parsed = urlparse(url)
+
+    if parsed.scheme != "https":
+        raise ValueError("Webhook URLs must use HTTPS")
+
+    if not parsed.hostname:
+        raise ValueError("Invalid webhook URL")
+
+    if parsed.username or parsed.password:
+        raise ValueError("Credentials in webhook URLs are not allowed")
+
+    try:
+        addresses = socket.getaddrinfo(
+            parsed.hostname,
+            parsed.port or 443,
+            type=socket.SOCK_STREAM,
+        )
+
+        for address in addresses:
+            ip = ipaddress.ip_address(address[4][0])
+
+            if not ip.is_global:
+                raise ValueError("Webhook URL resolves to a non-public address")
+
+    except socket.gaierror:
+        raise ValueError("Unable to resolve webhook hostname")
+
+
+def render_template(value, context):
+    if isinstance(value, str):
+        for key, replacement in context.items():
+            value = value.replace(
+                "{{" + key + "}}",
+                str(replacement),
+            )
+        return value
+
+    if isinstance(value, dict):
+        return {
+            key: render_template(item, context)
+            for key, item in value.items()
+        }
+
+    if isinstance(value, list):
+        return [
+            render_template(item, context)
+            for item in value
+        ]
+
+    return value
+
+
+def execute_webhook(config: dict, context: dict):
+
+    method = config.get("method", "POST").upper()
+
+    if method not in ALLOWED_METHODS:
+        raise ValueError("Unsupported HTTP method")
+
+    url = render_template(
+        config.get("url", ""),
+        context,
+    )
+
+    validate_webhook_url(url)
+
+    headers = render_template(
+        config.get("headers", {}),
+        context,
+    )
+
+    body = render_template(
+        config.get("body", {}),
+        context,
+    )
+
+    timeout = min(
+        max(int(config.get("timeout_seconds", 10)), 1),
+        30,
+    )
+
+    retries = min(
+        max(int(config.get("retries", 2)), 0),
+        3,
+    )
+
+    last_error = None
+
+    for attempt in range(retries + 1):
+
+        try:
+            with httpx.Client(
+                timeout=timeout,
+                follow_redirects=False,
+            ) as client:
+
+                response = client.request(
+                    method=method,
+                    url=url,
+                    headers=headers,
+                    json=body if method != "GET" else None,
+                    params=body if method == "GET" else None,
+                )
+
+            response.raise_for_status()
+
+            try:
+                response_data = response.json()
+            except ValueError:
+                response_data = {
+                    "text": response.text[:5000]
+                }
+
+            return {
+                "success": True,
+                "status_code": response.status_code,
+                "response": response_data,
+                "attempts": attempt + 1,
+            }
+
+        except (httpx.HTTPError, ValueError) as exc:
+            last_error = str(exc)
+
+            if attempt < retries:
+                time.sleep(min(2 ** attempt, 4))
+
+    raise RuntimeError(
+        f"Webhook failed after {retries + 1} attempts: {last_error}"
+    )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\services\workflow_service.py
+============================================================
+import uuid
+
+from fastapi import HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.workflow import Workflow
+from app.models.workflow_version import WorkflowVersion
+
+
+def create_workflow(
+    db: Session,
+    tenant_id: uuid.UUID,
+    user_id: uuid.UUID,
+    name: str,
+    description: str | None,
+    trigger_type: str,
+):
+    workflow = Workflow(
+        tenant_id=tenant_id,
+        name=name,
+        description=description,
+        trigger_type=trigger_type,
+        status="draft",
+        created_by=user_id,
+    )
+
+    db.add(workflow)
+    db.flush()
+
+    initial_version = WorkflowVersion(
+        workflow_id=workflow.id,
+        version_number=1,
+        graph={"nodes": [], "edges": []},
+        status="draft",
+    )
+
+    db.add(initial_version)
+    db.flush()
+
+    return workflow
+
+
+def get_workflow(
+    db: Session,
+    tenant_id: uuid.UUID,
+    workflow_id: uuid.UUID,
+):
+    workflow = db.execute(
+        select(Workflow).where(
+            Workflow.id == workflow_id,
+            Workflow.tenant_id == tenant_id,
+        )
+    ).scalar_one_or_none()
+
+    if workflow is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Workflow not found",
+        )
+
+    return workflow
+
+
+def list_workflows(
+    db: Session,
+    tenant_id: uuid.UUID,
+):
+    return db.execute(
+        select(Workflow)
+        .where(Workflow.tenant_id == tenant_id)
+        .order_by(Workflow.created_at.desc())
+    ).scalars().all()
+
+
+def update_workflow(
+    db: Session,
+    workflow: Workflow,
+    updates: dict,
+):
+    for field, value in updates.items():
+        if value is not None:
+            setattr(workflow, field, value)
+
+    db.flush()
+    return workflow
+
+
+def archive_workflow(
+    db: Session,
+    workflow: Workflow,
+):
+    workflow.status = "archived"
+    db.flush()
+    return workflow
+
+
+def duplicate_workflow(
+    db: Session,
+    workflow: Workflow,
+):
+    duplicate = Workflow(
+        tenant_id=workflow.tenant_id,
+        name=f"{workflow.name} (Copy)",
+        description=workflow.description,
+        trigger_type=workflow.trigger_type,
+        status="draft",
+        created_by=workflow.created_by,
+    )
+
+    db.add(duplicate)
+    db.flush()
+
+    latest_version = db.execute(
+        select(WorkflowVersion)
+        .where(WorkflowVersion.workflow_id == workflow.id)
+        .order_by(WorkflowVersion.version_number.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+
+    graph = (
+        latest_version.graph.copy()
+        if latest_version is not None
+        else {"nodes": [], "edges": []}
+    )
+
+    copied_version = WorkflowVersion(
+        workflow_id=duplicate.id,
+        version_number=1,
+        graph=graph,
+        status="draft",
+    )
+
+    db.add(copied_version)
+    db.flush()
+
+    return duplicate
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\tasks\__init__.py
+============================================================
+"""Celery background tasks for the MINT Workflow Engine."""
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\tasks\outbox_tasks.py
+============================================================
+import logging
+import uuid
+
+from celery import shared_task
+
+from sqlalchemy import text
+
+from app.core.celery_app import celery_app
+from app.db.database import SessionLocal
+
+logger = logging.getLogger(__name__)
+
+
+@shared_task(
+    name="app.tasks.outbox_tasks.dispatch_outbox_events",
+)
+def dispatch_outbox_events(batch_size: int = 20):
+    """
+    Dispatch pending outbox events to Celery.
+
+    PostgreSQL functions handle:
+    - Claiming events safely using SKIP LOCKED.
+    - Marking successfully dispatched events.
+    - Releasing failed events with retry delays.
+    - Moving repeatedly failing events to dead status.
+    """
+
+    dispatched_count = 0
+
+    try:
+        # Claim events in a short database transaction.
+        with SessionLocal.begin() as db:
+            result = db.execute(
+                text(
+                    """
+                    SELECT *
+                    FROM public.claim_outbox_events(:batch_size)
+                    """
+                ),
+                {"batch_size": batch_size},
+            )
+
+            events = [dict(row) for row in result.mappings().all()]
+
+        for event in events:
+            event_id = str(event["id"])
+            tenant_id = str(event["tenant_id"])
+            execution_id = str(event["execution_id"])
+
+            try:
+                # Publish the workflow execution task.
+                # Using the outbox event ID as task_id helps identify
+                # duplicate dispatches during troubleshooting.
+                celery_app.send_task(
+                    "app.tasks.workflow_tasks.execute_workflow_task",
+                    args=[tenant_id, execution_id],
+                    task_id=event_id,
+                )
+
+                # Mark the event dispatched only after publishing succeeds.
+                with SessionLocal.begin() as db:
+                    db.execute(
+                        text(
+                            """
+                            SELECT public.mark_outbox_dispatched(
+                                CAST(:event_id AS uuid)
+                            )
+                            """
+                        ),
+                        {"event_id": event_id},
+                    )
+
+                dispatched_count += 1
+
+                logger.info(
+                    "Dispatched outbox event %s for execution %s",
+                    event_id,
+                    execution_id,
+                )
+
+            except Exception as exc:
+                logger.exception(
+                    "Failed to dispatch outbox event %s",
+                    event_id,
+                )
+
+                # Exponential retry delay, capped at 15 minutes.
+                attempts = int(event.get("attempts") or 1)
+                retry_seconds = min(5 * (2 ** max(attempts - 1, 0)), 900)
+
+                try:
+                    with SessionLocal.begin() as db:
+                        db.execute(
+                            text(
+                                """
+                                SELECT public.release_outbox_event(
+                                    CAST(:event_id AS uuid),
+                                    :error,
+                                    :retry_seconds
+                                )
+                                """
+                            ),
+                            {
+                                "event_id": event_id,
+                                "error": str(exc)[:2000],
+                                "retry_seconds": retry_seconds,
+                            },
+                        )
+
+                except Exception:
+                    logger.exception(
+                        "Could not release outbox event %s",
+                        event_id,
+                    )
+
+        return {
+            "dispatched": dispatched_count,
+            "claimed": len(events),
+        }
+
+    except Exception:
+        logger.exception("Outbox dispatcher encountered an error")
+        raise
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\app\tasks\workflow_tasks.py
+============================================================
+import logging
+import uuid
+from datetime import datetime, timezone
+
+from celery import shared_task
+from sqlalchemy import select
+
+from app.db.database import SessionLocal, set_tenant_context
+from app.models.workflow_execution import WorkflowExecution
+from app.models.workflow_version import WorkflowVersion
+from app.services.execution_service import run_workflow
+
+logger = logging.getLogger(__name__)
+
+
+@shared_task(
+    bind=True,
+    name="app.tasks.workflow_tasks.execute_workflow_task",
+    max_retries=8,
+    acks_late=True,
+)
+def execute_workflow_task(self, tenant_id: str, execution_id: str):
+    """
+    Execute a queued workflow.
+
+    The execution is loaded inside a tenant-scoped database transaction.
+    Duplicate Celery deliveries are ignored if the execution is no longer queued.
+    """
+
+    tenant_uuid = uuid.UUID(tenant_id)
+    execution_uuid = uuid.UUID(execution_id)
+
+    try:
+        with SessionLocal.begin() as db:
+            # Establish tenant isolation for this transaction.
+            set_tenant_context(db, tenant_uuid)
+
+            # Lock the execution to prevent concurrent workers from
+            # starting the same queued execution simultaneously.
+            execution = db.execute(
+                select(WorkflowExecution)
+                .where(
+                    WorkflowExecution.id == execution_uuid,
+                    WorkflowExecution.tenant_id == tenant_uuid,
+                )
+                .with_for_update()
+            ).scalar_one_or_none()
+
+            if execution is None:
+                logger.warning(
+                    "Execution %s not found for tenant %s",
+                    execution_id,
+                    tenant_id,
+                )
+                return {"status": "not_found"}
+
+            # Prevent duplicate execution when Celery redelivers a task.
+            if execution.status != "queued":
+                logger.info(
+                    "Execution %s is already %s; skipping",
+                    execution_id,
+                    execution.status,
+                )
+                return {"status": execution.status, "skipped": True}
+
+            # Load the exact workflow version associated with this execution.
+            version = db.execute(
+                select(WorkflowVersion).where(
+                    WorkflowVersion.id == execution.workflow_version_id,
+                    WorkflowVersion.workflow_id == execution.workflow_id,
+                )
+            ).scalar_one_or_none()
+
+            if version is None:
+                execution.status = "failed"
+                execution.error_message = "Workflow version not found."
+                execution.completed_at = datetime.now(timezone.utc)
+
+                logger.error(
+                    "Workflow version missing for execution %s",
+                    execution_id,
+                )
+
+                return {"status": "failed", "reason": "version_not_found"}
+
+            execution.status = "running"
+
+            if execution.started_at is None:
+                execution.started_at = datetime.now(timezone.utc)
+
+            # Execute the workflow graph.
+            # run_workflow handles completed, paused and failed states.
+            run_workflow(db, execution, version)
+
+            logger.info(
+                "Execution %s finished with status %s",
+                execution_id,
+                execution.status,
+            )
+
+            return {
+                "status": execution.status,
+                "execution_id": execution_id,
+            }
+
+    except Exception as exc:
+        logger.exception(
+            "Unexpected error while executing workflow %s",
+            execution_id,
+        )
+
+        # Retry unexpected infrastructure/database failures.
+        if self.request.retries < self.max_retries:
+            raise self.retry(
+                exc=exc,
+                countdown=min(30 * (2 ** self.request.retries), 900),
+            )
+
+        # Retry limit reached. Make a best-effort attempt to record failure.
+        try:
+            with SessionLocal.begin() as db:
+                set_tenant_context(db, tenant_uuid)
+
+                execution = db.execute(
+                    select(WorkflowExecution)
+                    .where(
+                        WorkflowExecution.id == execution_uuid,
+                        WorkflowExecution.tenant_id == tenant_uuid,
+                    )
+                    .with_for_update()
+                ).scalar_one_or_none()
+
+                if execution and execution.status == "queued":
+                    execution.status = "failed"
+                    execution.error_message = (
+                        "Workflow execution failed after maximum retries."
+                    )
+                    execution.completed_at = datetime.now(timezone.utc)
+
+        except Exception:
+            logger.exception(
+                "Could not record final failure for execution %s",
+                execution_id,
+            )
+
+        return {
+            "status": "failed",
+            "reason": "maximum_retries_exceeded",
+        }
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\migrations\env.py
+============================================================
+import os
+from pathlib import Path
+
+from alembic import context
+from sqlalchemy import engine_from_config, pool
+
+from dotenv import load_dotenv
+
+from app.db.base import Base
+
+# Load backend/.env
+BASE_DIR = Path(__file__).resolve().parents[1]
+load_dotenv(BASE_DIR / ".env")
+
+# Import models so Alembic can detect them
+from app import models
+
+config = context.config
+
+database_url = os.getenv("DATABASE_URL")
+
+if not database_url:
+    raise RuntimeError("DATABASE_URL is missing")
+
+config.set_main_option(
+    "sqlalchemy.url",
+    database_url.replace("%", "%%")
+)
+
+target_metadata = Base.metadata
+
+
+def run_migrations_offline():
+    url = config.get_main_option("sqlalchemy.url")
+
+    context.configure(
+        url=url,
+        target_metadata=target_metadata,
+        literal_binds=True,
+        dialect_opts={"paramstyle": "named"},
+    )
+
+    with context.begin_transaction():
+        context.run_migrations()
+
+
+def run_migrations_online():
+    connectable = engine_from_config(
+        config.get_section(config.config_ini_section),
+        prefix="sqlalchemy.",
+        poolclass=pool.NullPool,
+    )
+
+    with connectable.connect() as connection:
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+        )
+
+        with context.begin_transaction():
+            context.run_migrations()
+
+    connectable.dispose()
+
+
+if context.is_offline_mode():
+    run_migrations_offline()
+else:
+    run_migrations_online()
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\migrations\versions\1de62710d2db_add_transactional_outbox.py
+============================================================
+"""add transactional outbox
+
+Revision ID: 1de62710d2db
+Revises: 4d962a7fd54d
+Create Date: 2026-12-20 22:03:48.176690
+
+"""
+
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+
+
+# revision identifiers, used by Alembic.
+revision: str = "1de62710d2db"
+down_revision: Union[str, Sequence[str], None] = "4d962a7fd54d"
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    """Upgrade schema."""
+
+    # 1. Create transactional outbox table
+    op.create_table(
+        "outbox_events",
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=False),
+        sa.Column("execution_id", sa.Uuid(), nullable=False),
+        sa.Column("event_type", sa.String(length=100), nullable=False),
+        sa.Column("payload", sa.JSON(), nullable=False),
+        sa.Column("status", sa.String(length=30), nullable=False),
+        sa.Column("attempts", sa.Integer(), nullable=False),
+        sa.Column("available_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("dispatched_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("last_error", sa.Text(), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["execution_id"],
+            ["workflow_executions.id"],
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(
+            ["tenant_id"],
+            ["tenants.id"],
+            ondelete="CASCADE",
+        ),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("execution_id"),
+    )
+
+    # 2. Create indexes
+    op.create_index(
+        op.f("ix_outbox_events_status"),
+        "outbox_events",
+        ["status"],
+        unique=False,
+    )
+
+    op.create_index(
+        op.f("ix_outbox_events_tenant_id"),
+        "outbox_events",
+        ["tenant_id"],
+        unique=False,
+    )
+
+    # 3. Enable Row-Level Security
+    op.execute(
+        "ALTER TABLE outbox_events ENABLE ROW LEVEL SECURITY"
+    )
+
+    # 4. Force Row-Level Security
+    op.execute(
+        "ALTER TABLE outbox_events FORCE ROW LEVEL SECURITY"
+    )
+
+    # 5. Create tenant isolation policy
+    op.execute(
+        """
+        CREATE POLICY tenant_isolation_outbox_events
+        ON outbox_events
+        USING (
+            tenant_id =
+            NULLIF(
+                current_setting('app.current_tenant', true),
+                ''
+            )::uuid
+        )
+        WITH CHECK (
+            tenant_id =
+            NULLIF(
+                current_setting('app.current_tenant', true),
+                ''
+            )::uuid
+        )
+        """
+    )
+
+
+def downgrade() -> None:
+    """Downgrade schema."""
+
+    # 1. Remove RLS policy
+    op.execute(
+        "DROP POLICY IF EXISTS tenant_isolation_outbox_events ON outbox_events"
+    )
+
+    # 2. Drop indexes
+    op.drop_index(
+        op.f("ix_outbox_events_tenant_id"),
+        table_name="outbox_events",
+    )
+
+    op.drop_index(
+        op.f("ix_outbox_events_status"),
+        table_name="outbox_events",
+    )
+
+    # 3. Drop outbox table
+    op.drop_table("outbox_events")
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\migrations\versions\4d962a7fd54d_add_execution_idempotency_index.py
+============================================================
+"""add execution idempotency index
+
+Revision ID: 4d962a7fd54d
+Revises: a237c6e3eb9c
+Create Date: 2026-12-20 21:27:10.877824
+
+"""
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+
+
+# revision identifiers, used by Alembic.
+revision: str = '4d962a7fd54d'
+down_revision: Union[str, Sequence[str], None] = 'a237c6e3eb9c'
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade():
+    op.create_index(
+        "uq_workflow_execution_idempotency",
+        "workflow_executions",
+        ["tenant_id", "workflow_id", "idempotency_key"],
+        unique=True,
+        postgresql_where=sa.text("idempotency_key IS NOT NULL"),
+    )
+
+
+def downgrade():
+    op.drop_index(
+        "uq_workflow_execution_idempotency",
+        table_name="workflow_executions",
+    )
+
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\migrations\versions\73f434ca69be_create_tenants_table.py
+============================================================
+"""create tenants table
+
+Revision ID: 73f434ca69be
+Revises: 
+Create Date: 2026-12-20 12:09:52.166097
+
+"""
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+
+
+# revision identifiers, used by Alembic.
+revision: str = '73f434ca69be'
+down_revision: Union[str, Sequence[str], None] = None
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    """Upgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.create_table('tenants',
+    sa.Column('id', sa.Uuid(), nullable=False),
+    sa.Column('name', sa.String(length=150), nullable=False),
+    sa.Column('slug', sa.String(length=100), nullable=False),
+    sa.Column('timezone', sa.String(length=50), nullable=False),
+    sa.Column('is_active', sa.Boolean(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_tenants_slug'), 'tenants', ['slug'], unique=True)
+    # ### end Alembic commands ###
+
+
+def downgrade() -> None:
+    """Downgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.drop_index(op.f('ix_tenants_slug'), table_name='tenants')
+    op.drop_table('tenants')
+    # ### end Alembic commands ###
+
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\migrations\versions\980a571019ea_create_users_table.py
+============================================================
+"""create users table
+
+Revision ID: 980a571019ea
+Revises: 73f434ca69be
+Create Date: 2026-12-20 12:14:36.969421
+
+"""
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+
+
+# revision identifiers, used by Alembic.
+revision: str = '980a571019ea'
+down_revision: Union[str, Sequence[str], None] = '73f434ca69be'
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    """Upgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.create_table('users',
+    sa.Column('id', sa.Uuid(), nullable=False),
+    sa.Column('tenant_id', sa.Uuid(), nullable=False),
+    sa.Column('name', sa.String(length=150), nullable=False),
+    sa.Column('email', sa.String(length=255), nullable=False),
+    sa.Column('password_hash', sa.String(length=255), nullable=False),
+    sa.Column('role', sa.String(length=30), nullable=False),
+    sa.Column('is_active', sa.Boolean(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.ForeignKeyConstraint(['tenant_id'], ['tenants.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('tenant_id', 'email', name='uq_users_tenant_email')
+    )
+    op.create_index(op.f('ix_users_tenant_id'), 'users', ['tenant_id'], unique=False)
+    # ### end Alembic commands ###
+
+
+def downgrade() -> None:
+    """Downgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.drop_index(op.f('ix_users_tenant_id'), table_name='users')
+    op.drop_table('users')
+    # ### end Alembic commands ###
+
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\migrations\versions\a237c6e3eb9c_implement_tenant_row_level_security.py
+============================================================
+from typing import Sequence, Union
+
+from alembic import op
+
+# Revision identifiers
+revision: str = "a237c6e3eb9c"
+down_revision: Union[str, Sequence[str], None] = "d20d20417cf1"
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+TABLES = [
+    "tenants",
+    "users",
+    "tenant_settings",
+    "workflows",
+    "workflow_versions",
+    "workflow_nodes",
+    "workflow_edges",
+    "workflow_executions",
+    "node_executions",
+    "tasks",
+    "audit_logs",
+]
+
+
+def upgrade() -> None:
+
+    # Enable Row-Level Security on all application tables
+    for table in TABLES:
+        op.execute(
+            f'ALTER TABLE public."{table}" ENABLE ROW LEVEL SECURITY'
+        )
+
+        op.execute(
+            f'ALTER TABLE public."{table}" FORCE ROW LEVEL SECURITY'
+        )
+
+    tenant_id = """
+        NULLIF(current_setting('app.current_tenant', true), '')::uuid
+    """
+
+    policies = {
+        "tenants": f"id = {tenant_id}",
+
+        "users": f"tenant_id = {tenant_id}",
+
+        "tenant_settings": f"tenant_id = {tenant_id}",
+
+        "workflows": f"tenant_id = {tenant_id}",
+
+        "workflow_executions": f"tenant_id = {tenant_id}",
+
+        "tasks": f"tenant_id = {tenant_id}",
+
+        "audit_logs": f"tenant_id = {tenant_id}",
+
+        "workflow_versions": f"""
+            EXISTS (
+                SELECT 1
+                FROM public.workflows w
+                WHERE w.id = workflow_versions.workflow_id
+                AND w.tenant_id = {tenant_id}
+            )
+        """,
+
+        "workflow_nodes": f"""
+            EXISTS (
+                SELECT 1
+                FROM public.workflow_versions v
+                JOIN public.workflows w
+                    ON w.id = v.workflow_id
+                WHERE v.id = workflow_nodes.workflow_version_id
+                AND w.tenant_id = {tenant_id}
+            )
+        """,
+
+        "workflow_edges": f"""
+            EXISTS (
+                SELECT 1
+                FROM public.workflow_versions v
+                JOIN public.workflows w
+                    ON w.id = v.workflow_id
+                WHERE v.id = workflow_edges.workflow_version_id
+                AND w.tenant_id = {tenant_id}
+            )
+        """,
+
+        "node_executions": f"""
+            EXISTS (
+                SELECT 1
+                FROM public.workflow_executions e
+                WHERE e.id = node_executions.execution_id
+                AND e.tenant_id = {tenant_id}
+            )
+        """,
+    }
+
+    # Create tenant isolation policies
+    for table, condition in policies.items():
+
+        op.execute(
+            f"""
+            CREATE POLICY tenant_isolation
+            ON public."{table}"
+            FOR ALL
+            TO app_user
+            USING ({condition})
+            WITH CHECK ({condition})
+            """
+        )
+
+
+def downgrade() -> None:
+
+    # Remove policies and disable RLS
+    for table in TABLES:
+
+        op.execute(
+            f'DROP POLICY IF EXISTS tenant_isolation '
+            f'ON public."{table}"'
+        )
+
+        op.execute(
+            f'ALTER TABLE public."{table}" NO FORCE ROW LEVEL SECURITY'
+        )
+
+        op.execute(
+            f'ALTER TABLE public."{table}" DISABLE ROW LEVEL SECURITY'
+        )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\migrations\versions\b817c9e2a741_outbox_dispatch_functions.py
+============================================================
+from alembic import op
+
+revision = "b817c9e2a741"
+down_revision = "1de62710d2db"
+branch_labels = None
+depends_on = None
+
+
+def upgrade():
+    # Claim pending events safely.
+    # SKIP LOCKED allows multiple dispatchers without claiming
+    # the same event simultaneously.
+    op.execute("""
+        CREATE OR REPLACE FUNCTION public.claim_outbox_events(
+            p_limit INTEGER
+        )
+        RETURNS SETOF public.outbox_events
+        LANGUAGE SQL
+        SECURITY DEFINER
+        SET search_path = pg_catalog, public
+        AS $$
+            WITH selected AS (
+                SELECT id
+                FROM public.outbox_events
+                WHERE
+                    (
+                        status = 'pending'
+                        OR status = 'dispatching'
+                    )
+                    AND available_at <= NOW()
+                    AND attempts < 10
+                ORDER BY created_at
+                LIMIT p_limit
+                FOR UPDATE SKIP LOCKED
+            )
+            UPDATE public.outbox_events AS event
+            SET
+                status = 'dispatching',
+                attempts = event.attempts + 1,
+                available_at = NOW() + INTERVAL '120 seconds'
+            FROM selected
+            WHERE event.id = selected.id
+            RETURNING event.*;
+        $$;
+    """)
+
+    # Mark an event as successfully dispatched.
+    op.execute("""
+        CREATE OR REPLACE FUNCTION public.mark_outbox_dispatched(
+            p_event_id UUID
+        )
+        RETURNS VOID
+        LANGUAGE SQL
+        SECURITY DEFINER
+        SET search_path = pg_catalog, public
+        AS $$
+            UPDATE public.outbox_events
+            SET
+                status = 'dispatched',
+                dispatched_at = NOW(),
+                last_error = NULL
+            WHERE
+                id = p_event_id
+                AND status = 'dispatching';
+        $$;
+    """)
+
+    # Release an event for retry or mark it dead after 10 attempts.
+    op.execute("""
+        CREATE OR REPLACE FUNCTION public.release_outbox_event(
+            p_event_id UUID,
+            p_error TEXT,
+            p_retry_seconds INTEGER
+        )
+        RETURNS VOID
+        LANGUAGE SQL
+        SECURITY DEFINER
+        SET search_path = pg_catalog, public
+        AS $$
+            UPDATE public.outbox_events
+            SET
+                status = CASE
+                    WHEN attempts >= 10 THEN 'dead'
+                    ELSE 'pending'
+                END,
+                available_at = NOW()
+                    + make_interval(
+                        secs => GREATEST(p_retry_seconds, 1)
+                    ),
+                last_error = LEFT(p_error, 2000)
+            WHERE
+                id = p_event_id
+                AND status = 'dispatching';
+        $$;
+    """)
+
+    # Only the application database role can execute these functions.
+    op.execute("""
+        REVOKE ALL ON FUNCTION
+            public.claim_outbox_events(INTEGER) FROM PUBLIC;
+    """)
+
+    op.execute("""
+        REVOKE ALL ON FUNCTION
+            public.mark_outbox_dispatched(UUID) FROM PUBLIC;
+    """)
+
+    op.execute("""
+        REVOKE ALL ON FUNCTION
+            public.release_outbox_event(UUID, TEXT, INTEGER) FROM PUBLIC;
+    """)
+
+    op.execute("""
+        GRANT EXECUTE ON FUNCTION
+            public.claim_outbox_events(INTEGER) TO app_user;
+    """)
+
+    op.execute("""
+        GRANT EXECUTE ON FUNCTION
+            public.mark_outbox_dispatched(UUID) TO app_user;
+    """)
+
+    op.execute("""
+        GRANT EXECUTE ON FUNCTION
+            public.release_outbox_event(UUID, TEXT, INTEGER) TO app_user;
+    """)
+
+
+def downgrade():
+    op.execute("""
+        DROP FUNCTION IF EXISTS
+            public.release_outbox_event(UUID, TEXT, INTEGER);
+    """)
+
+    op.execute("""
+        DROP FUNCTION IF EXISTS
+            public.mark_outbox_dispatched(UUID);
+    """)
+
+    op.execute("""
+        DROP FUNCTION IF EXISTS
+            public.claim_outbox_events(INTEGER);
+    """)
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\migrations\versions\b8dda40848ba_create_workflow_nodes_and_edges.py
+============================================================
+"""create workflow nodes and edges
+
+Revision ID: b8dda40848ba
+Revises: c7841ea4efa7
+Create Date: 2026-12-20 12:30:12.206592
+
+"""
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+
+
+# revision identifiers, used by Alembic.
+revision: str = 'b8dda40848ba'
+down_revision: Union[str, Sequence[str], None] = 'c7841ea4efa7'
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    """Upgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.create_table('workflow_versions',
+    sa.Column('id', sa.Uuid(), nullable=False),
+    sa.Column('workflow_id', sa.Uuid(), nullable=False),
+    sa.Column('version_number', sa.Integer(), nullable=False),
+    sa.Column('graph', sa.JSON(), nullable=False),
+    sa.Column('status', sa.String(length=30), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.ForeignKeyConstraint(['workflow_id'], ['workflows.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('workflow_id', 'version_number', name='uq_workflow_version_number')
+    )
+    op.create_index(op.f('ix_workflow_versions_workflow_id'), 'workflow_versions', ['workflow_id'], unique=False)
+    op.create_table('workflow_nodes',
+    sa.Column('id', sa.Uuid(), nullable=False),
+    sa.Column('workflow_version_id', sa.Uuid(), nullable=False),
+    sa.Column('node_key', sa.String(length=100), nullable=False),
+    sa.Column('node_type', sa.String(length=50), nullable=False),
+    sa.Column('name', sa.String(length=150), nullable=False),
+    sa.Column('config', sa.JSON(), nullable=False),
+    sa.Column('position_x', sa.Integer(), nullable=False),
+    sa.Column('position_y', sa.Integer(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.ForeignKeyConstraint(['workflow_version_id'], ['workflow_versions.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_workflow_nodes_workflow_version_id'), 'workflow_nodes', ['workflow_version_id'], unique=False)
+    op.create_table('workflow_edges',
+    sa.Column('id', sa.Uuid(), nullable=False),
+    sa.Column('workflow_version_id', sa.Uuid(), nullable=False),
+    sa.Column('source_node_id', sa.Uuid(), nullable=False),
+    sa.Column('target_node_id', sa.Uuid(), nullable=False),
+    sa.Column('branch_key', sa.String(length=50), nullable=False),
+    sa.ForeignKeyConstraint(['source_node_id'], ['workflow_nodes.id'], ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['target_node_id'], ['workflow_nodes.id'], ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['workflow_version_id'], ['workflow_versions.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('workflow_version_id', 'source_node_id', 'target_node_id', 'branch_key', name='uq_workflow_edge_connection')
+    )
+    op.create_index(op.f('ix_workflow_edges_workflow_version_id'), 'workflow_edges', ['workflow_version_id'], unique=False)
+    # ### end Alembic commands ###
+
+
+def downgrade() -> None:
+    """Downgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.drop_index(op.f('ix_workflow_edges_workflow_version_id'), table_name='workflow_edges')
+    op.drop_table('workflow_edges')
+    op.drop_index(op.f('ix_workflow_nodes_workflow_version_id'), table_name='workflow_nodes')
+    op.drop_table('workflow_nodes')
+    op.drop_index(op.f('ix_workflow_versions_workflow_id'), table_name='workflow_versions')
+    op.drop_table('workflow_versions')
+    # ### end Alembic commands ###
+
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\migrations\versions\c7000128a4ff_create_execution_tracking_tables.py
+============================================================
+"""create execution tracking tables
+
+Revision ID: c7000128a4ff
+Revises: b8dda40848ba
+Create Date: 2026-12-20 12:34:58.594292
+
+"""
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+
+
+# revision identifiers, used by Alembic.
+revision: str = 'c7000128a4ff'
+down_revision: Union[str, Sequence[str], None] = 'b8dda40848ba'
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    """Upgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.create_table('workflow_executions',
+    sa.Column('id', sa.Uuid(), nullable=False),
+    sa.Column('tenant_id', sa.Uuid(), nullable=False),
+    sa.Column('workflow_id', sa.Uuid(), nullable=False),
+    sa.Column('workflow_version_id', sa.Uuid(), nullable=False),
+    sa.Column('status', sa.String(length=30), nullable=False),
+    sa.Column('trigger_payload', sa.JSON(), nullable=False),
+    sa.Column('execution_context', sa.JSON(), nullable=False),
+    sa.Column('idempotency_key', sa.String(length=255), nullable=True),
+    sa.Column('error_message', sa.Text(), nullable=True),
+    sa.Column('started_at', sa.DateTime(timezone=True), nullable=True),
+    sa.Column('completed_at', sa.DateTime(timezone=True), nullable=True),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.ForeignKeyConstraint(['tenant_id'], ['tenants.id'], ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['workflow_id'], ['workflows.id'], ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['workflow_version_id'], ['workflow_versions.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_workflow_executions_status'), 'workflow_executions', ['status'], unique=False)
+    op.create_index(op.f('ix_workflow_executions_tenant_id'), 'workflow_executions', ['tenant_id'], unique=False)
+    op.create_index(op.f('ix_workflow_executions_workflow_id'), 'workflow_executions', ['workflow_id'], unique=False)
+    op.create_table('node_executions',
+    sa.Column('id', sa.Uuid(), nullable=False),
+    sa.Column('execution_id', sa.Uuid(), nullable=False),
+    sa.Column('node_id', sa.Uuid(), nullable=False),
+    sa.Column('status', sa.String(length=30), nullable=False),
+    sa.Column('input_data', sa.JSON(), nullable=False),
+    sa.Column('output_data', sa.JSON(), nullable=False),
+    sa.Column('error_message', sa.Text(), nullable=True),
+    sa.Column('attempt_number', sa.Integer(), nullable=False),
+    sa.Column('started_at', sa.DateTime(timezone=True), nullable=True),
+    sa.Column('completed_at', sa.DateTime(timezone=True), nullable=True),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.ForeignKeyConstraint(['execution_id'], ['workflow_executions.id'], ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['node_id'], ['workflow_nodes.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_node_executions_execution_id'), 'node_executions', ['execution_id'], unique=False)
+    # ### end Alembic commands ###
+
+
+def downgrade() -> None:
+    """Downgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.drop_index(op.f('ix_node_executions_execution_id'), table_name='node_executions')
+    op.drop_table('node_executions')
+    op.drop_index(op.f('ix_workflow_executions_workflow_id'), table_name='workflow_executions')
+    op.drop_index(op.f('ix_workflow_executions_tenant_id'), table_name='workflow_executions')
+    op.drop_index(op.f('ix_workflow_executions_status'), table_name='workflow_executions')
+    op.drop_table('workflow_executions')
+    # ### end Alembic commands ###
+
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\migrations\versions\c7841ea4efa7_create_workflows_table.py
+============================================================
+"""create workflows table
+
+Revision ID: c7841ea4efa7
+Revises: 980a571019ea
+Create Date: 2026-12-20 12:16:32.933878
+
+"""
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+
+
+# revision identifiers, used by Alembic.
+revision: str = 'c7841ea4efa7'
+down_revision: Union[str, Sequence[str], None] = '980a571019ea'
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    """Upgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.create_table('workflows',
+    sa.Column('id', sa.Uuid(), nullable=False),
+    sa.Column('tenant_id', sa.Uuid(), nullable=False),
+    sa.Column('name', sa.String(length=150), nullable=False),
+    sa.Column('description', sa.Text(), nullable=True),
+    sa.Column('status', sa.String(length=30), nullable=False),
+    sa.Column('trigger_type', sa.String(length=30), nullable=False),
+    sa.Column('webhook_slug', sa.String(length=150), nullable=True),
+    sa.Column('created_by', sa.Uuid(), nullable=True),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+    sa.ForeignKeyConstraint(['created_by'], ['users.id'], ondelete='SET NULL'),
+    sa.ForeignKeyConstraint(['tenant_id'], ['tenants.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('tenant_id', 'webhook_slug', name='uq_workflows_tenant_webhook_slug')
+    )
+    op.create_index(op.f('ix_workflows_tenant_id'), 'workflows', ['tenant_id'], unique=False)
+    # ### end Alembic commands ###
+
+
+def downgrade() -> None:
+    """Downgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.drop_index(op.f('ix_workflows_tenant_id'), table_name='workflows')
+    op.drop_table('workflows')
+    # ### end Alembic commands ###
+
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\migrations\versions\d20d20417cf1_create_audit_logs_table.py
+============================================================
+"""create audit logs table
+
+Revision ID: d20d20417cf1
+Revises: eab24f3b2b41
+Create Date: 2026-12-20 12:39:10.040630
+
+"""
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+
+
+# revision identifiers, used by Alembic.
+revision: str = 'd20d20417cf1'
+down_revision: Union[str, Sequence[str], None] = 'eab24f3b2b41'
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    """Upgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.create_table('audit_logs',
+    sa.Column('id', sa.Uuid(), nullable=False),
+    sa.Column('tenant_id', sa.Uuid(), nullable=False),
+    sa.Column('user_id', sa.Uuid(), nullable=True),
+    sa.Column('action', sa.String(length=100), nullable=False),
+    sa.Column('resource_type', sa.String(length=100), nullable=False),
+    sa.Column('resource_id', sa.String(length=100), nullable=True),
+    sa.Column('details', sa.JSON(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.ForeignKeyConstraint(['tenant_id'], ['tenants.id'], ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='SET NULL'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_audit_logs_created_at'), 'audit_logs', ['created_at'], unique=False)
+    op.create_index(op.f('ix_audit_logs_tenant_id'), 'audit_logs', ['tenant_id'], unique=False)
+    # ### end Alembic commands ###
+
+
+def downgrade() -> None:
+    """Downgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.drop_index(op.f('ix_audit_logs_tenant_id'), table_name='audit_logs')
+    op.drop_index(op.f('ix_audit_logs_created_at'), table_name='audit_logs')
+    op.drop_table('audit_logs')
+    # ### end Alembic commands ###
+
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\migrations\versions\eab24f3b2b41_add_tenant_settings_and_tasks.py
+============================================================
+"""add tenant settings and tasks
+
+Revision ID: eab24f3b2b41
+Revises: c7000128a4ff
+Create Date: 2026-12-20 12:37:16.196787
+
+"""
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+
+
+# revision identifiers, used by Alembic.
+revision: str = 'eab24f3b2b41'
+down_revision: Union[str, Sequence[str], None] = 'c7000128a4ff'
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    """Upgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.create_table('tenant_settings',
+    sa.Column('tenant_id', sa.Uuid(), nullable=False),
+    sa.Column('webhook_signing_secret', sa.String(length=255), nullable=False),
+    sa.Column('rate_limit_ceiling', sa.Integer(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+    sa.ForeignKeyConstraint(['tenant_id'], ['tenants.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('tenant_id')
+    )
+    op.create_table('tasks',
+    sa.Column('id', sa.Uuid(), nullable=False),
+    sa.Column('tenant_id', sa.Uuid(), nullable=False),
+    sa.Column('execution_id', sa.Uuid(), nullable=False),
+    sa.Column('node_execution_id', sa.Uuid(), nullable=False),
+    sa.Column('assigned_to', sa.Uuid(), nullable=True),
+    sa.Column('title', sa.String(length=200), nullable=False),
+    sa.Column('description', sa.Text(), nullable=True),
+    sa.Column('task_type', sa.String(length=100), nullable=False),
+    sa.Column('form_data', sa.JSON(), nullable=False),
+    sa.Column('status', sa.String(length=30), nullable=False),
+    sa.Column('response_data', sa.JSON(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.Column('completed_at', sa.DateTime(timezone=True), nullable=True),
+    sa.ForeignKeyConstraint(['assigned_to'], ['users.id'], ondelete='SET NULL'),
+    sa.ForeignKeyConstraint(['execution_id'], ['workflow_executions.id'], ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['node_execution_id'], ['node_executions.id'], ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['tenant_id'], ['tenants.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_tasks_execution_id'), 'tasks', ['execution_id'], unique=False)
+    op.create_index(op.f('ix_tasks_status'), 'tasks', ['status'], unique=False)
+    op.create_index(op.f('ix_tasks_tenant_id'), 'tasks', ['tenant_id'], unique=False)
+    # ### end Alembic commands ###
+
+
+def downgrade() -> None:
+    """Downgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.drop_index(op.f('ix_tasks_tenant_id'), table_name='tasks')
+    op.drop_index(op.f('ix_tasks_status'), table_name='tasks')
+    op.drop_index(op.f('ix_tasks_execution_id'), table_name='tasks')
+    op.drop_table('tasks')
+    op.drop_table('tenant_settings')
+    # ### end Alembic commands ###
+
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\pytest.ini
+============================================================
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\requirements.txt
+============================================================
+alembic==1.20.1
+amqp==5.4.2
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
+billiard==4.3.2
+celery==5.7.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+click-didyoumean==0.3.1
+click-plugins==1.1.1.2
+click-repl==0.4.1
+colorama==0.4.6
+cryptography==51.0.1
+distro==1.9.0
+dnspython==2.9.2
+email-validator==2.4.0
+fastapi==0.168.3
+google-auth==2.63.7
+google-genai==3.12.0
+h11==0.16.0
+httpcore==1.0.9
+httpcore2==2.18.1
+httptools==0.9.0
+httpx==0.29.0
+httpx2==2.18.1
+idna==3.22
+iniconfig==2.3.1
+kombu==5.7.0
+Mako==1.4.3
+MarkupSafe==3.0.4
+opentelemetry-api==1.46.2
+packaging==26.3
+pluggy==1.7.0
+prompt_toolkit==3.0.53
+psycopg==3.3.10
+psycopg-binary==3.3.10
+pwdlib==0.4.2
+pyasn1==0.6.5
+pyasn1_modules==0.4.2
+pycparser==3.12
+pydantic==2.14.4
+pydantic-settings==2.16.4
+pydantic_core==2.50.5
+Pygments==2.21.0
+PyJWT==2.15.1
+pytest==9.2.0
+python-dateutil==2.9.0.post0
+python-dotenv==1.2.4
+PyYAML==6.0.5
+redis==8.2.1
+requests==2.34.2
+six==1.17.0
+sniffio==1.3.1
+SQLAlchemy==2.1.10
+starlette==1.11.2
+tenacity==9.1.4
+truststore==0.10.5
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+tzdata==2026.6
+tzlocal==5.4.5
+urllib3==2.8.1
+uvicorn==0.58.0
+vine==5.1.0
+watchfiles==1.3.0
+wcwidth==0.9.6
+websockets==17.4
+
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\scripts\__init__.py
+============================================================
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\scripts\seed.py
+============================================================
+import os
+
+from dotenv import load_dotenv
+from sqlalchemy import create_engine, URL, select
+from sqlalchemy.orm import sessionmaker
+
+from app.models.tenant import Tenant
+from app.models.user import User
+from app.core.security import hash_password
+
+
+load_dotenv()
+
+admin_url = URL.create(
+    drivername="postgresql+psycopg",
+    username=os.getenv("POSTGRES_ADMIN_USER"),
+    password=os.getenv("POSTGRES_ADMIN_PASSWORD"),
+    host=os.getenv("DB_HOST"),
+    port=int(os.getenv("DB_PORT")),
+    database=os.getenv("POSTGRES_DB"),
+)
+
+engine = create_engine(admin_url, pool_pre_ping=True)
+
+SessionLocal = sessionmaker(
+    bind=engine,
+    autoflush=False,
+    autocommit=False,
+)
+
+
+SEED_DATA = [
+    {
+        "tenant_name": "Tenant Alpha",
+        "tenant_slug": "tenant-alpha",
+        "user_name": "Alpha Admin",
+        "user_email": "admin@alpha.local",
+        "password": "AlphaDemo@123",
+    },
+    {
+        "tenant_name": "Tenant Beta",
+        "tenant_slug": "tenant-beta",
+        "user_name": "Beta Admin",
+        "user_email": "admin@beta.local",
+        "password": "BetaDemo@123",
+    },
+]
+
+
+def seed_database():
+    with SessionLocal.begin() as db:
+
+        for item in SEED_DATA:
+
+            tenant = db.execute(
+                select(Tenant).where(
+                    Tenant.slug == item["tenant_slug"]
+                )
+            ).scalar_one_or_none()
+
+            if tenant is None:
+                tenant = Tenant(
+                    name=item["tenant_name"],
+                    slug=item["tenant_slug"],
+                )
+                db.add(tenant)
+                db.flush()
+
+                print(f"Created tenant: {tenant.name}")
+            else:
+                print(f"Tenant already exists: {tenant.name}")
+
+            user = db.execute(
+                select(User).where(
+                    User.tenant_id == tenant.id,
+                    User.email == item["user_email"],
+                )
+            ).scalar_one_or_none()
+
+            if user is None:
+                user = User(
+                    tenant_id=tenant.id,
+                    name=item["user_name"],
+                    email=item["user_email"],
+                    password_hash=hash_password(item["password"]),
+                    role="admin",
+                    is_active=True,
+                )
+
+                db.add(user)
+
+                print(f"Created user: {item['user_email']}")
+            else:
+                print(f"User already exists: {item['user_email']}")
+
+    print("\nDatabase seeding completed successfully!")
+
+
+if __name__ == "__main__":
+    seed_database()
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\tests\test_auth_dependencies.py
+============================================================
+import uuid
+
+from unittest.mock import MagicMock, patch
+
+from app.core.dependencies import get_current_user
+from app.models.user import User
+
+
+def test_get_current_user():
+    user_id = uuid.uuid4()
+    tenant_id = uuid.uuid4()
+
+    token = "test-token"
+
+    mock_user = MagicMock(spec=User)
+    mock_user.id = user_id
+    mock_user.tenant_id = tenant_id
+    mock_user.is_active = True
+
+    mock_db = MagicMock()
+
+    mock_db.execute.return_value.scalar_one_or_none.return_value = mock_user
+
+    with patch(
+        "app.core.dependencies.decode_access_token",
+        return_value={
+            "sub": str(user_id),
+            "tenant_id": str(tenant_id),
+        },
+    ), patch(
+        "app.core.dependencies.set_tenant_context"
+    ) as mock_set_context:
+
+        result = get_current_user(
+            token=token,
+            db=mock_db,
+        )
+
+        assert result == mock_user
+
+        mock_set_context.assert_called_once_with(
+            mock_db,
+            tenant_id,
+        )
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\tests\test_health.py
+============================================================
+
+
+============================================================
+FILE: C:\Users\ishra\OneDrive\Desktop\mint-workflow-engine\backend\tests\test_tenant_isolation.py
+============================================================
+import uuid
+
+from sqlalchemy import text
+
+from app.db.database import SessionLocal, set_tenant_context
+
+
+def test_rls_blocks_other_tenant_data():
+    tenant_a = uuid.uuid4()
+    tenant_b = uuid.uuid4()
+
+    db = SessionLocal()
+
+    try:
+        # Start a transaction with Tenant A's context.
+        with db.begin():
+            set_tenant_context(db, tenant_a)
+
+            visible_tenants = db.execute(
+                text("SELECT id FROM tenants")
+            ).fetchall()
+
+            # Tenant A cannot see Tenant B's tenant record.
+            assert all(
+                str(row[0]) == str(tenant_a)
+                for row in visible_tenants
+            )
+
+        # Start a separate transaction with Tenant B's context.
+        with db.begin():
+            set_tenant_context(db, tenant_b)
+
+            visible_tenants = db.execute(
+                text("SELECT id FROM tenants")
+            ).fetchall()
+
+            assert all(
+                str(row[0]) == str(tenant_b)
+                for row in visible_tenants
+            )
+
+    finally:
+        db.close()
