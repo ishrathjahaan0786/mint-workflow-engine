@@ -1,0 +1,7 @@
+{
+  "name": "MINT Workflow Engine API",
+  "description": "Multi-tenant AI-assisted workflow automation platform API",
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

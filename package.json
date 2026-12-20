@@ -1,0 +1,38 @@
+{
+  "name": "mint-workflow-engine-api",
+  "version": "1.0.0",
+  "description": "Multi-tenant AI-assisted workflow automation platform API",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch server.ts",
+    "build:frontend": "vite build --config frontend/vite.config.ts",
+    "build": "npm run build:frontend && tsc",
+    "start": "node dist/server.js",
+    "lint": "tsc --noEmit && tsc -p frontend/tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@google/genai": "^3.12.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query": "^5.108.9",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@xyflow/react": "^13.1.0",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

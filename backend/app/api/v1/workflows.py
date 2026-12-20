@@ -146,3 +146,29 @@ def duplicate_existing_workflow(
     db.commit()
 
     return response
+
+
+@router.delete("/{workflow_id}", response_model=WorkflowResponse)
+def delete_existing_workflow(
+    workflow_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Safe soft-delete: archives the workflow so execution history
+    and audit logs are preserved and never cascade-deleted.
+    """
+    import uuid
+
+    workflow = get_workflow(
+        db,
+        current_user.tenant_id,
+        uuid.UUID(workflow_id),
+    )
+
+    workflow = archive_workflow(db, workflow)
+
+    response = WorkflowResponse.model_validate(workflow)
+    db.commit()
+
+    return response

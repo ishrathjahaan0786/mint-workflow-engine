@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 from app.models.user import User
 from app.models.task import Task
 from app.models.workflow import Workflow
+from app.models.workflow_version import WorkflowVersion
+from app.models.workflow_node import WorkflowNode
 
 from app.schemas.workflow_graph import NodeCreate, EdgeCreate
 
@@ -52,13 +54,41 @@ def get_tenant_context(db: Session, tenant_id: uuid.UUID):
         )
     ).all()
 
-    task_types = db.scalars(
+    existing_task_types = db.scalars(
         select(distinct(Task.task_type)).where(
             Task.tenant_id == tenant_id,
         )
     ).all()
 
-    return users, task_types
+    configured_task_configs = db.scalars(
+        select(WorkflowNode.config)
+        .join(
+            WorkflowVersion,
+            WorkflowNode.workflow_version_id == WorkflowVersion.id,
+        )
+        .join(
+            Workflow,
+            WorkflowVersion.workflow_id == Workflow.id,
+        )
+        .where(
+            Workflow.tenant_id == tenant_id,
+            WorkflowNode.node_type == "task",
+        )
+    ).all()
+
+    task_types_set: set[str] = {
+        value.strip()
+        for value in existing_task_types
+        if isinstance(value, str) and value.strip()
+    }
+
+    for config in configured_task_configs:
+        if isinstance(config, dict):
+            raw_type = config.get("task_type")
+            if isinstance(raw_type, str) and raw_type.strip():
+                task_types_set.add(raw_type.strip())
+
+    return users, sorted(task_types_set)
 
 
 def build_ai_prompt(

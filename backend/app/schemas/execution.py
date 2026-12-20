@@ -23,6 +23,8 @@ class NodeExecutionResponse(BaseModel):
     id: uuid.UUID
     execution_id: uuid.UUID
     node_id: uuid.UUID
+    node_name: str | None = None
+    node_type: str | None = None
     status: str
     input_data: dict
     output_data: dict

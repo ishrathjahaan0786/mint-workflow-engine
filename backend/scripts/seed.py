@@ -14,6 +14,7 @@ from app.models.workflow_node import WorkflowNode
 from app.models.workflow_edge import WorkflowEdge
 
 from app.core.security import hash_password
+from app.services.webhook_service import validate_webhook_url
 
 
 load_dotenv()
@@ -79,7 +80,47 @@ TENANTS = [
 ]
 
 
-def build_graph(workflow_number: int):
+def resolve_demo_webhook_url() -> str:
+    url = os.getenv("MINT_DEMO_WEBHOOK_URL", "").strip()
+    if not url:
+        raise RuntimeError(
+            "MINT_DEMO_WEBHOOK_URL is not configured. "
+            "Set MINT_DEMO_WEBHOOK_URL in your environment to a public HTTPS "
+            "webhook endpoint (port 443, no credentials or private IPs) before running seed.py."
+        )
+    validate_webhook_url(url)
+    return url
+
+
+def resolve_assignee(db, tenant, preferred_user=None):
+    if (
+        preferred_user is not None
+        and preferred_user.tenant_id == tenant.id
+        and preferred_user.is_active
+    ):
+        return preferred_user
+
+    assignee = db.scalar(
+        select(User)
+        .where(
+            User.tenant_id == tenant.id,
+            User.is_active.is_(True),
+        )
+        .order_by(User.created_at.asc())
+        .limit(1)
+    )
+    if assignee is None:
+        raise RuntimeError(
+            f"No active user found for tenant '{tenant.slug}' to assign seeded tasks."
+        )
+    return assignee
+
+
+def build_graph(
+    workflow_number: int,
+    assigned_to: str,
+    webhook_url: str,
+):
     suffix = str(workflow_number)
 
     nodes = [
@@ -116,7 +157,7 @@ def build_graph(workflow_number: int):
             "name": "Notify External System",
             "config": {
                 "method": "POST",
-                "url": "https://example.com/webhook",
+                "url": webhook_url,
                 "headers": {
                     "Content-Type": "application/json",
                 },
@@ -138,6 +179,7 @@ def build_graph(workflow_number: int):
                 "task_type": "approval",
                 "title": "Review workflow request",
                 "description": "Review the incoming request.",
+                "assigned_to": str(assigned_to),
                 "form_data": {
                     "fields": [
                         {
@@ -271,6 +313,7 @@ def create_workflow(
     tenant,
     admin,
     workflow_number,
+    webhook_url: str,
 ):
     workflow_name = (
         f"{tenant.name} Demo Workflow {workflow_number}"
@@ -305,7 +348,12 @@ def create_workflow(
     db.add(workflow)
     db.flush()
 
-    graph = build_graph(workflow_number)
+    assignee = resolve_assignee(db, tenant, preferred_user=admin)
+    graph = build_graph(
+        workflow_number,
+        assigned_to=str(assignee.id),
+        webhook_url=webhook_url,
+    )
 
     version = WorkflowVersion(
         workflow_id=workflow.id,
@@ -360,6 +408,8 @@ def create_workflow(
 
 
 def seed_database():
+    webhook_url = resolve_demo_webhook_url()
+
     with SessionLocal.begin() as db:
 
         for tenant_data in TENANTS:
@@ -388,6 +438,7 @@ def seed_database():
                     tenant,
                     admin,
                     workflow_number,
+                    webhook_url=webhook_url,
                 )
 
     print("\n================================")

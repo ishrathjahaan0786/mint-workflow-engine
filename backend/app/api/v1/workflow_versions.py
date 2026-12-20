@@ -15,6 +15,7 @@ from app.services.workflow_service import get_workflow
 from app.services.version_service import (
     create_draft_version,
     get_version_history,
+    load_relational_graph,
     publish_version,
     rollback_version,
 )
@@ -71,6 +72,43 @@ def list_versions(
         }
         for version in versions
     ]
+
+
+@router.get(
+    "/{workflow_id}/versions/{version_id}/graph",
+    response_model=WorkflowGraphResponse,
+)
+def get_workflow_version_graph(
+    workflow_id: uuid.UUID,
+    version_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    workflow = get_workflow(
+        db, current_user.tenant_id, workflow_id
+    )
+
+    version = db.execute(
+        select(WorkflowVersion).where(
+            WorkflowVersion.id == version_id,
+            WorkflowVersion.workflow_id == workflow.id,
+        )
+    ).scalar_one_or_none()
+
+    if version is None:
+        raise HTTPException(404, "Version not found")
+
+    nodes, edges = load_relational_graph(db, version.id)
+
+    return WorkflowGraphResponse(
+        version_id=version.id,
+        version_number=version.version_number,
+        status=version.status,
+        graph={
+            "nodes": nodes,
+            "edges": edges,
+        },
+    )
 
 
 @router.post("/{workflow_id}/versions/{version_id}/publish")

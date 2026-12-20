@@ -7,9 +7,11 @@ from app.db.database import get_db, set_tenant_context
 from app.core.dependencies import get_current_user
 
 from app.models.user import User
+from app.models.tenant import Tenant
 from app.models.tenant_settings import TenantSettings
 
 from app.schemas.tenant_settings import (
+    TenantInfoResponse,
     TenantSettingsUpdate,
     TenantSettingsResponse,
     WebhookSecretRotationResponse,
@@ -22,6 +24,32 @@ router = APIRouter(
     prefix="/tenant/settings",
     tags=["Tenant Settings"],
 )
+
+tenant_info_router = APIRouter(
+    prefix="/tenant",
+    tags=["Tenant Settings"],
+)
+
+
+def _serialize_settings(settings: TenantSettings, tenant: Tenant) -> dict:
+    return {
+        "tenant_id": str(settings.tenant_id),
+        "rate_limit_ceiling": settings.rate_limit_ceiling,
+        "timezone": tenant.timezone,
+        "created_at": settings.created_at,
+        "updated_at": settings.updated_at,
+    }
+
+
+@tenant_info_router.get("", response_model=TenantInfoResponse)
+def get_current_tenant(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    tenant = db.get(Tenant, current_user.tenant_id)
+    if tenant is None:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+    return tenant
 
 
 def get_or_create_settings(db: Session, tenant_id):
@@ -50,12 +78,17 @@ def get_tenant_settings(
         current_user.tenant_id,
     )
 
+    tenant = db.get(Tenant, current_user.tenant_id)
+    if tenant is None:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+
     db.commit()
 
     set_tenant_context(db, current_user.tenant_id)
     db.refresh(settings)
+    db.refresh(tenant)
 
-    return settings
+    return _serialize_settings(settings, tenant)
 
 
 @router.patch("", response_model=TenantSettingsResponse)
@@ -70,12 +103,24 @@ def update_tenant_settings(
             detail="Only tenant administrators can update settings",
         )
 
+    tenant = db.get(Tenant, current_user.tenant_id)
+    if tenant is None:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+
     settings = get_or_create_settings(
         db,
         current_user.tenant_id,
     )
 
-    settings.rate_limit_ceiling = data.rate_limit_ceiling
+    audit_details: dict = {}
+
+    if data.rate_limit_ceiling is not None:
+        settings.rate_limit_ceiling = data.rate_limit_ceiling
+        audit_details["rate_limit_ceiling"] = data.rate_limit_ceiling
+
+    if data.timezone is not None:
+        tenant.timezone = data.timezone
+        audit_details["timezone"] = data.timezone
 
     create_audit_log(
         db=db,
@@ -84,17 +129,16 @@ def update_tenant_settings(
         action="tenant_settings_updated",
         resource_type="tenant_settings",
         resource_id=str(current_user.tenant_id),
-        details={
-            "rate_limit_ceiling": data.rate_limit_ceiling,
-        },
+        details=audit_details,
     )
 
     db.commit()
 
     set_tenant_context(db, current_user.tenant_id)
     db.refresh(settings)
+    db.refresh(tenant)
 
-    return settings
+    return _serialize_settings(settings, tenant)
 
 
 @router.post(

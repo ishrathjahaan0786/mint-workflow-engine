@@ -24,12 +24,41 @@ from app.schemas.execution import (
 from app.models.workflow import Workflow
 from app.models.workflow_execution import WorkflowExecution
 from app.models.node_execution import NodeExecution
+from app.models.workflow_node import WorkflowNode
 
 from app.services.workflow_service import get_workflow
 from app.services.execution_service import start_execution
 
 
 router = APIRouter(prefix="/workflows", tags=["Executions"])
+executions_root_router = APIRouter(prefix="/executions", tags=["Executions"])
+
+
+def _fetch_enriched_node_executions(db: Session, execution_id: uuid.UUID) -> list[dict]:
+    rows = db.execute(
+        select(NodeExecution, WorkflowNode.name, WorkflowNode.node_type)
+        .outerjoin(WorkflowNode, NodeExecution.node_id == WorkflowNode.id)
+        .where(NodeExecution.execution_id == execution_id)
+        .order_by(NodeExecution.created_at.asc())
+    ).all()
+
+    return [
+        {
+            "id": node_exec.id,
+            "execution_id": node_exec.execution_id,
+            "node_id": node_exec.node_id,
+            "node_name": node_name,
+            "node_type": node_type,
+            "status": node_exec.status,
+            "input_data": node_exec.input_data,
+            "output_data": node_exec.output_data,
+            "error_message": node_exec.error_message,
+            "attempt_number": node_exec.attempt_number,
+            "started_at": node_exec.started_at,
+            "completed_at": node_exec.completed_at,
+        }
+        for node_exec, node_name, node_type in rows
+    ]
 
 
 # 1. Execute a published workflow
@@ -157,11 +186,7 @@ def get_execution_details(
     if execution is None:
         raise HTTPException(404, "Execution not found")
 
-    nodes = db.execute(
-        select(NodeExecution)
-        .where(NodeExecution.execution_id == execution.id)
-        .order_by(NodeExecution.created_at.asc())
-    ).scalars().all()
+    nodes = _fetch_enriched_node_executions(db, execution.id)
 
     return {
         "id": execution.id,
@@ -198,8 +223,37 @@ def get_node_execution_history(
     if execution is None:
         raise HTTPException(404, "Execution not found")
 
-    return db.execute(
-        select(NodeExecution)
-        .where(NodeExecution.execution_id == execution_id)
-        .order_by(NodeExecution.created_at.asc())
-    ).scalars().all()
+    return _fetch_enriched_node_executions(db, execution_id)
+
+
+# 5. Global tenant-scoped execution listing (paginated)
+@executions_root_router.get(
+    "",
+    response_model=list[ExecutionResponse],
+)
+def list_tenant_executions(
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=100),
+    execution_status: str | None = Query(default=None, alias="status"),
+    workflow_id: uuid.UUID | None = Query(default=None),
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    query = select(WorkflowExecution).where(
+        WorkflowExecution.tenant_id == current_user.tenant_id,
+    )
+
+    if execution_status:
+        query = query.where(WorkflowExecution.status == execution_status)
+
+    if workflow_id is not None:
+        query = query.where(WorkflowExecution.workflow_id == workflow_id)
+
+    query = (
+        query
+        .order_by(WorkflowExecution.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+
+    return db.execute(query).scalars().all()
