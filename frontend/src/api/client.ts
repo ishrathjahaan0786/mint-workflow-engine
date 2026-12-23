@@ -116,10 +116,11 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
-    const detail = extractErrorDetail(
-      parsed,
-      `Request failed with status ${response.status}`
-    );
+    const fallback =
+      response.status >= 500 && !text.trim()
+        ? `API server error (${response.status}). Make sure the backend server is running and reachable.`
+        : `Request failed with status ${response.status}`;
+    const detail = extractErrorDetail(parsed, fallback);
     if (response.status === 401 && !options.skipAuth && unauthorizedHandler) {
       unauthorizedHandler();
     }

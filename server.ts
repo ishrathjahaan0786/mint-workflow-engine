@@ -240,8 +240,11 @@ app.get("/health", (_req: Request, res: Response) => {
 
 app.post("/api/v1/auth/login", (req: Request, res: Response, next: NextFunction) => {
   try {
-    const body = req.body ?? {};
-    const tenantId = typeof body.tenant_id === "string" ? body.tenant_id : "";
+    const body =
+      typeof req.body === "object" && req.body !== null && !Array.isArray(req.body)
+        ? (req.body as Record<string, unknown>)
+        : {};
+    const tenantId = typeof body.tenant_id === "string" ? body.tenant_id.trim() : "";
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
 
@@ -1464,26 +1467,49 @@ app.post(
   }
 );
 
-// Serve built React frontend in preview / production while keeping /api and /health untouched.
+// Serve built React frontend when available, otherwise mount Vite middleware for dev / localhost.
 const __serverDir = path.dirname(fileURLToPath(import.meta.url));
 const frontendDistCandidates = [
   path.resolve(__serverDir, "frontend/dist"),
   path.resolve(__serverDir, "../frontend/dist"),
 ];
-const frontendDist = frontendDistCandidates.find((dir) =>
-  fs.existsSync(path.join(dir, "index.html"))
-);
+const frontendConfigCandidates = [
+  path.resolve(__serverDir, "frontend/vite.config.ts"),
+  path.resolve(__serverDir, "../frontend/vite.config.ts"),
+];
 
-if (frontendDist) {
-  app.use(express.static(frontendDist));
-  app.get(/^(?!\/api(?:\/|$)|\/health(?:\/|$)).*/, (_req: Request, res: Response) => {
-    res.sendFile(path.join(frontendDist, "index.html"));
+const PORT = Number(process.env.PORT ?? 3000);
+
+async function startServer(): Promise<void> {
+  const frontendDist = frontendDistCandidates.find((dir) =>
+    fs.existsSync(path.join(dir, "index.html"))
+  );
+
+  if (frontendDist) {
+    app.use(express.static(frontendDist));
+    app.get(/^(?!\/api(?:\/|$)|\/health(?:\/|$)).*/, (_req: Request, res: Response) => {
+      res.sendFile(path.join(frontendDist, "index.html"));
+    });
+  } else {
+    const configFile = frontendConfigCandidates.find((file) => fs.existsSync(file));
+    if (configFile) {
+      const { createServer } = await import("vite");
+      const vite = await createServer({
+        configFile,
+        appType: "spa",
+        server: {
+          middlewareMode: true,
+        },
+      });
+      app.use(vite.middlewares);
+    }
+  }
+
+  app.use(errorHandler);
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`[MINT] Workflow Engine API listening on http://localhost:${PORT}`);
   });
 }
 
-app.use(errorHandler);
-
-const PORT = Number(process.env.PORT ?? 3000);
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`[MINT] Workflow Engine API listening on http://0.0.0.0:${PORT}`);
-});
+void startServer();

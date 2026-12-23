@@ -66,6 +66,26 @@ export function errorHandler(
     res.status(err.statusCode).json({ detail: err.message });
     return;
   }
+
+  if (typeof err === "object" && err !== null) {
+    const parserErr = err as { type?: unknown; status?: unknown; statusCode?: unknown };
+    const status =
+      typeof parserErr.status === "number"
+        ? parserErr.status
+        : typeof parserErr.statusCode === "number"
+          ? parserErr.statusCode
+          : undefined;
+
+    if (parserErr.type === "entity.parse.failed" || (err instanceof SyntaxError && status === 400)) {
+      res.status(400).json({ detail: "Invalid JSON request body" });
+      return;
+    }
+    if (parserErr.type === "entity.too.large" || status === 413) {
+      res.status(413).json({ detail: "Request body exceeds the 1 MB limit" });
+      return;
+    }
+  }
+
   console.error("[MINT] Unhandled error:", err);
   res.status(500).json({ detail: "Internal server error" });
 }

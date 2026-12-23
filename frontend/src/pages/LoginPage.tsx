@@ -11,12 +11,14 @@ const DEMO_WORKSPACES = [
     tenant_id: "11111111-1111-4111-8111-111111111111",
     email: "admin@alpha.local",
     note: "Preview seed account",
+    passwordHint: "AlphaDemo@123",
   },
   {
     label: "Tenant Beta (Admin)",
     tenant_id: "22222222-2222-4222-8222-222222222222",
     email: "admin@beta.local",
     note: "Preview seed account",
+    passwordHint: "BetaDemo@123",
   },
 ];
 
@@ -235,7 +237,7 @@ export function LoginPage() {
           {/* Fill helpers matching backend/scripts/seed.py — still authenticates via real API */}
           <div className="mt-8 pt-6 border-t border-[#E2E6E1]">
             <p className="text-xs font-medium text-[#5F6D67] mb-3">
-              Fill seeded identifier (requires real password authentication)
+              Fill seeded demo credentials (authenticates via real API)
             </p>
             <div className="flex flex-wrap gap-2">
               {DEMO_WORKSPACES.map((ws) => (
@@ -245,6 +247,7 @@ export function LoginPage() {
                   onClick={() => {
                     setTenantId(ws.tenant_id);
                     setEmail(ws.email);
+                    setPassword(ws.passwordHint);
                     setError(null);
                   }}
                   className="px-3 py-1.5 text-xs font-medium text-[#153D32] bg-white border border-[#E2E6E1] rounded-lg hover:border-[#153D32] transition-colors whitespace-nowrap"
@@ -254,9 +257,11 @@ export function LoginPage() {
               ))}
             </div>
             <p className="text-[11px] text-[#5F6D67] mt-2.5 leading-relaxed">
-              See <span className="font-mono">frontend/README.md</span> or{" "}
-              <span className="font-mono">backend/scripts/seed.py</span> for
-              local seed credentials.
+              Local preview seed accounts:{" "}
+              <span className="font-mono">admin@alpha.local</span> /{" "}
+              <span className="font-mono">AlphaDemo@123</span> and{" "}
+              <span className="font-mono">admin@beta.local</span> /{" "}
+              <span className="font-mono">BetaDemo@123</span>.
             </p>
           </div>
         </div>
